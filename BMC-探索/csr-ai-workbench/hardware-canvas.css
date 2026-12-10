@@ -36,5 +36,5 @@ main{grid-template-rows:minmax(0,1fr)}aside{min-height:0}.aside-scroll{flex:1;mi
 @media(max-width:720px){main{grid-template-rows:none}.aside-scroll{max-height:60dvh;flex:0 1 auto}}
 
 /* Reference-inspired dashed guides live beneath the actual graph. */
-#viewport::before{content:"";position:absolute;inset:0;pointer-events:none;background:url('../ambient-guides.svg') 0 0/480px 320px repeat;opacity:.72;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%)}
+#viewport::before{content:"";position:absolute;inset:0;pointer-events:none;background:url('../ambient-guides.svg') 0 0/240px 160px repeat;opacity:.72;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%)}
 #graph{z-index:1}

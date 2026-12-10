@@ -3,7 +3,7 @@
 #wm[data-active-view="home"] main::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
  background:radial-gradient(ellipse 65% 420px at 10% 660px,rgba(67,105,239,.22),transparent 80%),radial-gradient(ellipse 60% 520px at 100% 1000px,rgba(137,77,225,.20),transparent 80%),url("ambient-guides.svg");
- background-size:auto,auto,480px 320px;
+ background-size:auto,auto,240px 160px;
 }
 #wm[data-active-view="home"] main::after{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
@@ -35,3 +35,7 @@
 #wm #wm-task-bubble .task-bubble-icon{background:rgba(229,235,255,.08)}
 #wm #wm-task-bubble .bubble-operation{background:rgba(9,13,23,.34)}
 @media(prefers-reduced-transparency:reduce){#wm #wm-task-bubble{background:var(--surface-3);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* The profile image owns its circular gradient; the host adds no extra disk. */
+#wm .top .avatar{background:transparent;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;overflow:hidden}
+#wm .top .avatar img{width:100%;height:100%;display:block;object-fit:contain}
