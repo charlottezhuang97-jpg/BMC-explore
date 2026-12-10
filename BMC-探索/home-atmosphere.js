@@ -1,10 +1,10 @@
 /* Pointer position is applied once per animation frame, without triggering layout writes. */
 (() => {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  document.querySelectorAll('#wm [data-page="home"] .home-search,#wm [data-page="home"] .home-map').forEach(card=>{
+  document.querySelectorAll('#wm .shell > main').forEach(card=>{
     let frame=0,point=null;
     card.addEventListener('pointermove',event=>{
-      if(event.pointerType==='touch'||reduced.matches)return;
+      if(event.pointerType==='touch'||reduced.matches||document.querySelector('#wm').dataset.activeView!=='home')return;
       point={x:event.clientX,y:event.clientY};
       if(frame)return;
       frame=requestAnimationFrame(()=>{
