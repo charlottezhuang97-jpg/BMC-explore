@@ -1,0 +1,28 @@
+/* User-requested decorative treatment, scoped to the Home entry/map cards. */
+#wm [data-page="home"] :is(.home-search,.home-map){
+  position:relative;isolation:isolate;
+  background:linear-gradient(165deg,#141620,#11131c 70%);
+  border:0;box-shadow:none;
+}
+#wm [data-page="home"] :is(.home-search,.home-map)::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 65% 55% at 24% 110%,rgba(68,105,239,.34),transparent 75%),
+    radial-gradient(ellipse 60% 58% at 84% 112%,rgba(146,82,229,.30),transparent 75%);
+}
+#wm [data-page="home"] :is(.home-search,.home-map)::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(380px circle at var(--halo-x,50%) var(--halo-y,100%),rgba(104,91,235,.17),rgba(64,116,244,.07) 42%,transparent 72%);
+  opacity:0;transition:opacity .28s ease;
+}
+#wm [data-page="home"] :is(.home-search,.home-map).has-pointer-halo::after{opacity:1}
+#wm .home-search>label,#wm .home-map-head h2{
+  display:inline-block;width:fit-content;color:#e9ebff;
+  background:linear-gradient(110deg,#fff 5%,#edf0ff 35%,#9cbdff 66%,#b497fa 96%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:0 0 22px rgba(111,126,247,.18);
+}
+@media(prefers-reduced-motion:reduce){#wm [data-page="home"] :is(.home-search,.home-map)::after{display:none}}
+@media(forced-colors:active){#wm .home-search>label,#wm .home-map-head h2{background:none;-webkit-text-fill-color:CanvasText;text-shadow:none}}
+
+/* Primary actions across Home, memory search, and task overlays. */
+#wm :is(.home-primary,.primary,.btn-solid,.memory-primary,.home-send,#wm-bubble-allow,#wm-bubble-continue),#wm .task-bubble-body button[data-bubble-decision="allow"]{border-radius:999px!important}

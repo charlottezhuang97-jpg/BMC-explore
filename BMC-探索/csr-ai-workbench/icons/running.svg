@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <title>进行中</title>
+  <circle cx="12" cy="12" r="11" fill="#6F91FF" fill-opacity=".12"/>
+  <path d="M17.8 15.2a6.6 6.6 0 1 1-2.6-9" stroke="#6F91FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

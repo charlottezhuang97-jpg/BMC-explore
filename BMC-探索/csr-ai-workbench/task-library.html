@@ -251,6 +251,29 @@ body[data-task-library] #coachSend{position:absolute;right:12px;bottom:11px;min-
 body[data-task-library] .task-composer small{position:absolute;left:16px;bottom:9px;font-size:10px;color:var(--foreground-muted);pointer-events:none}
 @media(max-width:1180px){body[data-task-library] .task-detail-head{align-items:flex-start;flex-wrap:wrap}body[data-task-library] .task-detail-actions{width:100%;justify-content:flex-end}body[data-task-library] .task-detail-meta{max-width:100%}}
 .source-turn-focus{box-shadow:inset 3px 0 var(--primary,#426af0);background:var(--surface-4,#172336)!important;transition:background .2s,box-shadow .2s}
+
+/* Unified round-capped status glyphs: in progress / not started / completed. */
+body[data-task-library] .codex-workbench{grid-template-columns:216px minmax(0,1fr) auto}
+body[data-task-library] .codex-workbench.steps-horizontal,body[data-task-library] .codex-workbench.steps-hidden{grid-template-columns:minmax(0,1fr) auto}
+.task-step-list{padding:14px 8px 24px}
+.task-step.level-0,.task-step.level-1,.task-step.level-2{grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 8px;align-items:start;line-height:1.5}
+.task-step.level-1{padding-left:24px}.task-step.level-2{padding-left:40px}
+.task-step.level-0 i,.task-step.level-1 i,.task-step.level-2 i{width:24px;height:24px;border:0;border-radius:50%;background:var(--background);display:grid;place-items:center}
+.task-step i svg,.step-status-mark svg,#horizontalParentNo svg,#horizontalCurrentNo svg{width:24px;height:24px;display:block}
+.task-step:not(:last-child)::after{top:37px;bottom:-7px;background:var(--border-default)}
+.task-step.level-0::after{left:20px}.task-step.level-1::after{left:36px}.task-step.level-2:not(:last-child)::after{left:52px}
+.task-step span{font-size:12px;line-height:1.55;padding-top:3px;overflow-wrap:anywhere}
+.task-step.level-0 span{font-size:14px;font-weight:600}
+.task-step.active span{color:#b9caff;font-weight:600}
+.task-step.done span{color:var(--foreground-secondary)}
+.task-step.future span{color:var(--foreground-muted)}
+.task-step.active{background:rgba(83,112,239,.07);border-radius:12px}
+.task-step.partial i{color:var(--primary)}
+
+/* Primary actions share the pill silhouette; icon-only send controls remain circles. */
+button.primary,body[data-task-library] button.primary,body[data-task-library] #decision #watchActions button.primary,body[data-task-library] .task-detail .note button.primary{border-radius:999px!important;padding-inline:24px}
+.task-running-bar{height:6px;margin-top:10px;border-radius:999px;background:var(--surface-3)}
+.task-running-bar::after{border-radius:inherit;background:linear-gradient(90deg,#819bf1,#aaa3ec)}
 </style>
 </head>
 <body>
@@ -303,13 +326,8 @@ function log(t){s.logs.push(t);renderLog();}
 function page(id){if(id==='review'&&!s.approved)return;if(id==='finish'&&!s.complete)return;['start','work','review','finish'].forEach(v=>$('#'+v).hidden=v!==id);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===id);if(b.dataset.page===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(id==='work'){render();draw();}announce('已进入'+({start:'任务启动',work:'可视化协作',review:'校验与审阅',finish:'出包结果'}[id]));}
 const stepStatusNames = {done:'已完成', partial:'部分完成', active:'正在进行', future:'待开始'};
 function stepStatusIcon(status) {
-  const marks = {
-    done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
-    partial:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/>',
-    active:'<path d="M12 3a9 9 0 1 0 9 9"/><circle cx="20" cy="5" r="2" fill="currentColor" stroke="none"/>',
-    future:'<circle cx="12" cy="12" r="9" stroke-dasharray="2 3"/>'
-  };
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+marks[status]+'</svg>';
+ const marks={"done": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"step-glyph\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\">    <circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#04D793\" fill-opacity=\".12\"/>  <path d=\"m6.8 12.2 3.4 3.4 7-7.2\" stroke=\"#04D793\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "active": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"step-glyph\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\">    <circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#6F91FF\" fill-opacity=\".12\"/>  <path d=\"M17.8 15.2a6.6 6.6 0 1 1-2.6-9\" stroke=\"#6F91FF\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>  </svg>", "future": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"step-glyph\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\">    <circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"#999999\" fill-opacity=\".08\"/>  <circle cx=\"12\" cy=\"12\" r=\"6.6\" stroke=\"#858A98\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"};
+ return marks[status==='partial'?'active':status]||marks.future;
 }
 function stepRow(level, status, label) {
   return '<div class="task-step level-'+level+' '+status+'" title="'+stepStatusNames[status]+'" aria-label="'+label+'，'+stepStatusNames[status]+'"><i>'+stepStatusIcon(status)+'</i><span>'+label+'</span></div>';
