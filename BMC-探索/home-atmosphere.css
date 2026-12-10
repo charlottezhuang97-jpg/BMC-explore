@@ -2,7 +2,8 @@
 #wm[data-active-view="home"] main{isolation:isolate}
 #wm[data-active-view="home"] main::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
- background:radial-gradient(ellipse 65% 420px at 10% 660px,rgba(67,105,239,.22),transparent 80%),radial-gradient(ellipse 60% 520px at 100% 1000px,rgba(137,77,225,.20),transparent 80%);
+ background:radial-gradient(ellipse 65% 420px at 10% 660px,rgba(67,105,239,.22),transparent 80%),radial-gradient(ellipse 60% 520px at 100% 1000px,rgba(137,77,225,.20),transparent 80%),url("ambient-guides.svg");
+ background-size:auto,auto,480px 320px;
 }
 #wm[data-active-view="home"] main::after{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;

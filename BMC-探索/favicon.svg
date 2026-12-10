@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="4 0 32 38" fill="none"><title>BMC</title><defs><filter id="filter_3" width="47.375244" height="44.853516" x="-3.492188" y="6.396484" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-opacity="0" result="BackgroundImageFix" />
+			<feOffset dx="0.000000" dy="5.000000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="4.16666651" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0470588 0 0 0 0 0.219608 0 0 0 0 0.678431 0 0 0 0.25098 0 " />
+			<feBlend result="effect_dropShadow_1" in2="BackgroundImageFix" mode="normal" />
+			<feBlend result="shape" in="SourceGraphic" in2="effect_dropShadow_1" mode="normal" />
+			<feOffset dx="0.000000" dy="-1.250000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="0.833333313" />
+			<feComposite k2="-1" k3="1" in2="SourceAlpha" operator="arithmetic" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0313726 0 0 0 0 0.168627 0 0 0 0 0.537255 0 0 0 0.501961 0 " />
+			<feBlend result="effect_innerShadow_2" in2="shape" mode="normal" />
+		</filter>
+		<linearGradient id="paint_linear_5" x1="20.1954365" x2="20.1954365" y1="13.8964844" y2="33.3629837" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(64,142,255)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(0,104,255)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<filter id="filter_4" width="30.978027" height="31.111328" x="12.963379" y="-2.500000" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-opacity="0" result="BackgroundImageFix" />
+			<feOffset dx="0.000000" dy="5.000000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="4.16666651" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0470588 0 0 0 0 0.219608 0 0 0 0 0.678431 0 0 0 0.25098 0 " />
+			<feBlend result="effect_dropShadow_1" in2="BackgroundImageFix" mode="normal" />
+			<feBlend result="shape" in="SourceGraphic" in2="effect_dropShadow_1" mode="normal" />
+			<feOffset dx="0.000000" dy="-1.250000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="0.833333313" />
+			<feComposite k2="-1" k3="1" in2="SourceAlpha" operator="arithmetic" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0313726 0 0 0 0 0.168627 0 0 0 0 0.537255 0 0 0 0.501961 0 " />
+			<feBlend result="effect_innerShadow_2" in2="shape" mode="normal" />
+		</filter>
+		<linearGradient id="paint_linear_6" x1="28.4523697" x2="28.4523697" y1="5" y2="10.9926949" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(64,142,255)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(0,104,255)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<filter id="filter_5" width="31.776367" height="31.927734" x="-3.750000" y="-2.478516" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-opacity="0" result="BackgroundImageFix" />
+			<feOffset dx="0.000000" dy="5.000000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="4.16666651" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0470588 0 0 0 0 0.219608 0 0 0 0 0.678431 0 0 0 0.25098 0 " />
+			<feBlend result="effect_dropShadow_1" in2="BackgroundImageFix" mode="normal" />
+			<feBlend result="shape" in="SourceGraphic" in2="effect_dropShadow_1" mode="normal" />
+			<feOffset dx="0.000000" dy="-1.250000" in="SourceAlpha" />
+			<feGaussianBlur stdDeviation="0.833333313" />
+			<feComposite k2="-1" k3="1" in2="SourceAlpha" operator="arithmetic" />
+			<feColorMatrix type="matrix" values="0 0 0 0 0.0313726 0 0 0 0 0.168627 0 0 0 0 0.537255 0 0 0 0.501961 0 " />
+			<feBlend result="effect_innerShadow_2" in2="shape" mode="normal" />
+		</filter>
+		<linearGradient id="paint_linear_7" x1="12.1381731" x2="12.1381731" y1="5.02148438" y2="11.8145056" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(64,142,255)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(0,104,255)" offset="1" stop-opacity="1" />
+		</linearGradient>
+	</defs><g id="组合 4568">
+					<g filter="url(#filter_3)">
+						<path id="路径" d="M9.00781 22.2117L9.00781 16.9226C9.00781 15.2513 10.333 13.8965 11.9676 13.8965C13.6022 13.8965 14.9274 15.2513 14.9274 16.9226L14.9274 22.2416C14.9274 25.2064 17.243 27.6667 20.1443 27.6966C21.5511 27.709 22.9045 27.1462 23.9034 26.1333C24.9023 25.1204 25.464 23.7414 25.4635 22.303L25.4635 16.9226C25.4635 15.2513 26.7886 13.8965 28.4233 13.8965C30.0579 13.8965 31.3831 15.2513 31.3831 16.9226L31.3831 22.303C31.3831 28.624 26.3722 33.7487 20.1898 33.7505C14.0398 33.7505 9.00781 28.5013 9.00781 22.2117Z" fill="url(#paint_linear_5)" fill-rule="evenodd" />
+					</g>
+					<g filter="url(#filter_4)">
+						<rect id="矩形" width="5.977982" height="6.112007" x="25.463379" y="5.000000" rx="2.988991" fill="url(#paint_linear_6)" />
+					</g>
+					<g filter="url(#filter_5)">
+						<path id="形状" d="M12.1317 5.02149C10.2613 5.02515 8.74762 6.57772 8.75 8.49004C8.75239 10.4024 10.2699 11.951 12.1403 11.9498C14.0107 11.9485 15.5263 10.3979 15.5263 8.48562C15.5263 7.56573 15.1685 6.68361 14.5317 6.03376C13.8949 5.38392 13.0314 5.01973 12.1317 5.02149ZM10.4279 8.48573C10.4279 9.44783 11.1908 10.2278 12.1318 10.2278C13.0727 10.2278 13.8356 9.44783 13.8356 8.48573C13.8356 7.52364 13.0727 6.74371 12.1318 6.74371C11.1908 6.74371 10.4279 7.52364 10.4279 8.48573Z" fill="url(#paint_linear_7)" fill-rule="evenodd" />
+					</g>
+				</g>
+			</svg>

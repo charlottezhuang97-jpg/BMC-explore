@@ -34,3 +34,7 @@ body{font-family:var(--font-sans)}.canvas-head{background:transparent}.canvas-sh
 /* Long relation lists scroll in the inspector, never stretch the graph's grid row. */
 main{grid-template-rows:minmax(0,1fr)}aside{min-height:0}.aside-scroll{flex:1;min-height:0;overflow:auto}aside>header{flex-shrink:0}
 @media(max-width:720px){main{grid-template-rows:none}.aside-scroll{max-height:60dvh;flex:0 1 auto}}
+
+/* Reference-inspired dashed guides live beneath the actual graph. */
+#viewport::before{content:"";position:absolute;inset:0;pointer-events:none;background:url('../ambient-guides.svg') 0 0/480px 320px repeat;opacity:.72;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 95%)}
+#graph{z-index:1}

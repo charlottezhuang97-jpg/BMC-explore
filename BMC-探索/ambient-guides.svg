@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" fill="none">
+  <!-- Non-interactive background guides, deliberately unlike hardware routes. -->
+  <defs>
+    <linearGradient id="vertical" x1="0" y1="0" x2="0" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9EAFCB" stop-opacity=".025"/>
+      <stop offset=".5" stop-color="#9EAFCB" stop-opacity=".105"/>
+      <stop offset="1" stop-color="#9EAFCB" stop-opacity=".025"/>
+    </linearGradient>
+    <linearGradient id="horizontal" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9EAFCB" stop-opacity=".025"/>
+      <stop offset=".5" stop-color="#9EAFCB" stop-opacity=".105"/>
+      <stop offset="1" stop-color="#9EAFCB" stop-opacity=".025"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 0V320M20 0V320" stroke="url(#vertical)" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round"/>
+  <path d="M0 12H480M0 20H480" stroke="url(#horizontal)" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round"/>
+</svg>
