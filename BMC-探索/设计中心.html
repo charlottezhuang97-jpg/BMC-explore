@@ -73,6 +73,7 @@ article>:nth-child(n+3){border-top:1px solid #eff0f2}
 .row[data-kind="页面"]::before{width:14px;height:11px;color:#447ac0;background:linear-gradient(currentColor,currentColor) center 3px/100% 1px no-repeat}
 .row[data-kind="图片"]::before{color:#138468}
 main details{overflow:hidden}
+article>p{font-size:14px;color:var(--quiet)}
 main details p{margin:0;padding:0 22px 16px;color:#454951;line-height:1.9}
 main details a,main details[open] summary{color:var(--blue)}
 #menu{display:none}
@@ -89,6 +90,19 @@ main details a,main details[open] summary{color:var(--blue)}
  input{width:100%}
  .row,main summary{padding:14px 12px;font-size:14px;gap:8px}
 }
+#workflow{margin:0 0 32px;border-block:1px solid var(--line);padding:16px 0;color:#454951;font-size:14px}
+#workflow h2{font-size:17px;margin:0;color:#202124}
+#workflow p{margin:8px 0}
+#workflow a,article p a{color:var(--blue)}
+#workflow summary{padding:6px 0;border:0;color:var(--blue);font-size:13px}
+#workflow summary::before{display:none}
+#workflow details{overflow:visible}
+#workflow details p{padding:4px 0}
+#workflow summary::after{content:'▾'}
+#workflow details[open] summary::after{content:'▴'}
+#catalog details summary{color:#154d8d}
+#catalog details[open] summary{font-weight:600}
+#catalog details p{font-size:14px}
 </style>
 </head>
 <body>
@@ -104,7 +118,7 @@ main details a,main details[open] summary{color:var(--blue)}
 </h2>
 <a href="产品战略-客户与商业生态.html">客户与商业生态</a>
 <a href="工作地图-CSR协作.html">设计工作地图</a>
-<a data-public href="../web-app/public/launch.html">产品原型主站</a>
+<a data-public href="../web-app/public/launch.html">上游 Studio 启动页</a>
 <nav aria-label="设计文件目录">
   <h2>
     <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -115,102 +129,134 @@ main details a,main details[open] summary{color:var(--blue)}
 </nav>
 </aside>
 <main>
-<div class="heading"><h1>全部交付件</h1>
+<div class="heading"><h1>本仓设计成果</h1>
 <input type="search" placeholder="搜索文件、场景或关键词" aria-label="搜索设计交付件"></div>
+<section id="workflow">
+<h2>从上游工具到任务工作台</h2>
+<p><b>上游 · Cinnnnnnndy/BMC（Cindy_wxd）</b>　选择工程或导入 SR → 在拓扑、传感器和事件工具中编辑 → 仿真、校验与出包。</p>
+<p><b>BMC-explore · charlottezhuang97-jpg</b>　从工作地图接收任务 → 在对话与画布中定位对象 → 确认门限冲突和配置差异 → 验证并交付。这里展示的是设计原型。</p>
+<details><summary>查看 Fork 来源与版本依据</summary>
+<p>两个本地仓库共享 <a href="https://github.com/Cinnnnnnndy/BMC/tree/555c7e4c36aacc1abb186b7009392c2401ed0959">Cinnnnnnndy/BMC · 555c7e4</a>。以该快照作为比较基线，沿用文件归入上游参考。后续成果依据本仓提交记录整理，文件提交署名仅用于追踪版本。</p>
+<p>本仓先探索<a href="index.html">任务型工作台</a>（ddd9956），再把首页会话与评审交付串起来（1f52c79），并加入<a href="csr-ai-workbench/graph-first.html">总线汇聚详情</a>（1b7bc63）。拓扑连线借鉴上游的汇聚、展开和路由设计。以进风温度为例，用户提出将一般门限调至 50°C，画布显示与严重门限 48°C 的冲突，用户可核对差异、撤销或继续验证。</p>
+<p>欢迎页在本仓 0d25ede 与上游 d6cd748 中内容相同，后续本仓精简 Agent 区域并调整插图和蒙层。SMC 原型在本仓 e38b28f 与上游 8251356 中内容相同，上游随后在 870efb0 撤销。两项的初始设计归属均无法仅凭这些记录确定。</p>
+<p>目录徽标统计本仓新增和改造条目，同一页面可有多个章节入口。迁入版本、上游资料和本地草稿可在左侧单独查看，搜索覆盖所有来源。</p>
+</details>
+</section>
 <div id="catalog"></div>
-<p id="empty" hidden>当前目录没有匹配项，请修改关键词或点击「文件目录」查看全部交付件。</p>
+<p id="empty" hidden>当前目录没有匹配项，请修改关键词或点击「文件目录」查看本仓设计成果。</p>
 </main>
 </div>
 <script>
 const strategy = '产品战略-客户与商业生态.html'
 const groups = [
-  ['战略层','产品定位与客户',[
+  ['战略层','客户与行业分析',[
     ['五类客户画像与交付关系',strategy+'#customers','OEM KPN IBV 部件商 芯片商'],
     ['鲲鹏与 openUBMC 商业数据',strategy+'#commercial'],
     ['产业合作案例与产品方向',strategy+'#cases'],
-  ]],
-  ['战略层','行业分析与业务基础',[
     ['行业分析 · 硬件与固件如何协作','行业研判',[
       '芯片商和部件商提供器件接口、驱动及描述文件。整机厂商将部件集成到机型中，KPN 伙伴围绕鲲鹏模组开发自有设备，IBV 可承担跨客户的固件定制与维护。',
       '社区披露的服务器产品数和部件适配数分别反映整机覆盖与部件供给。对 Studio 而言，值得验证的是同一驱动能否跨机型复用，以及配置变更能否快速完成回归验证。',
       '结合<a href="'+strategy+'#commercial">商业数据</a>与<a href="'+strategy+'#cases">合作案例</a>研判。复用率和验证耗时需通过项目记录确认。'
     ]],
-    ['BMC 领域概念词典','分析材料/知识空间/概念词典.md'],
-    ['CSR 软硬件关联分析','分析材料/openUBMC_CSR_软硬件关联分析.md'],
-    ['开源仓数据清单','docs/openUBMC开源仓数据抽成清单.md']
   ]],
-  ['设计过程','用户研究与测评',[
-    ['现有工作台基线与体验假设','docs/现有工作台基线分析.md'],
-    ['板卡、器件与整机告警设计走查','docs/board-config-phase2-design-review.md'],
-    ['设计约束与已知问题','分析材料/知识空间/已知约束.md']
+  ['设计过程','上游工作台分析',[
+    ['现有工作台基线与体验假设','docs/现有工作台基线分析.md','本仓对原有 IDE 的体验分析。工程、拓扑、仿真和构建分布在不同视图，跨工具衔接是任务型首页的设计切入点。该判断来自产品走查，仍需用户验证。'],
+    ['工作台业务逻辑','docs/现有工作台业务逻辑.md','梳理选择整机、加载 SR、更新 CSR 与保存的流程。原版可自动加载样例，设计上需要让用户辨认当前工程与示例数据。'],
   ]],
   ['设计过程','竞品分析与设计借鉴',[
-    ['HeyPCB · AI 设计流程与截图','docs/竞品库/HeyPCB-AI-PCB设计工作台/README.md'],
-    ['从 HeyPCB 到进风温度配置','docs/竞品库/HeyPCB-AI-PCB设计工作台/BMC借鉴案例-进风温度/README.md'],
-    ['3D 可视化技术与交互对比','docs/3d-libraries-and-patterns.md'],
-    ['竞品库目录','docs/竞品库/README.md']
+    ['HeyPCB · AI 设计流程与截图','docs/竞品库/HeyPCB-AI-PCB设计工作台/README.md','通过 21 张截图记录心率贴片设计任务，关注器件选择、生成、检查与任务续接。截图中的产品界面属于 HeyPCB，本仓整理了过程与观察。'],
+    ['从 HeyPCB 到进风温度配置','docs/竞品库/HeyPCB-AI-PCB设计工作台/BMC借鉴案例-进风温度/README.md','把“提出目标、预览变更、检查后继续”的交互迁移到 CSR 门限编辑，使用 46°C 和 48°C 的原始门限演示冲突与撤销。'],
+    ['竞品库目录','docs/竞品库/README.md','汇总 HeyPCB 研究、进风温度映射案例及对话画布入口。'],
   ]],
-  ['设计过程','需求分析与任务流程',[
-    ['一键日志解析需求报告','public/log-reviewer-analysis/report.html'],
-    ['工作台业务逻辑','docs/现有工作台业务逻辑.md'],
-    ['偏移量、表达式与能效调速工具分析','docs/tool-views-analysis.md'],
-    ['硬件拓扑与 I²C 连线分析','分析材料/硬件拓扑展开视图_I2C连线分析.md'],
-    ['CSR 适配与出包方案说明','BMC-探索/CSR适配与出包-方案说明.md']
-  ]],
-  ['设计过程','视觉方案与迭代记录',[
+  ['设计过程','视觉方案与布局探索',[
     ['CSR 横向布局方案','csr-layout-v06-horizontal.png'],
     ['CSR 纵向布局方案','csr-layout-v06-vertical.png'],
     ['多窗口协作预览','csr-multi-window-preview.png'],
-    ['设计决策记录','分析材料/知识空间/历史决策.md'],
-    ['设计师 AI 工作流复盘','分析材料/体验设计师AI工作流实验_总结与沉淀.md']
   ]],
   ['设计方案','主站与任务入口',[
-    ['Studio 项目启动页','public/launch.html'],
-    ['产品欢迎页','public/welcome.html'],
     ['工作地图与 CSR 协作','工作地图-CSR协作.html'],
     ['AI 任务工作台','csr-ai-workbench/task-library.html'],
-    ['任务型工作台低保真','index.html']
+    ['任务型工作台低保真','index.html'],
   ]],
-  ['设计方案','设计 Pattern 与规范',[
-    ['PTO 设计系统','public/PTO_Design_System_Guide.html'],
-    ['暗色 IDE 设计手册','public/design-playbook.html'],
-    ['对话、配置画布与变更确认','BMC-探索/csr-ai-workbench/README.md'],
-    ['硬件可视化指南','分析材料/hardware-viz-guide.md'],
-    ['视觉规范','分析材料/知识空间/视觉规范.md']
-  ]],
-  ['设计方案','关键场景与交互原型',[
-    ['环境安装与引导','public/ai-install.html'],
+  ['设计方案','设计 Pattern 与关键场景',[
     ['CSR 配置对话与告警门限','csr-ai-workbench/index.html'],
     ['硬件适配拓扑','csr-ai-workbench/graph-first.html'],
     ['CSR 适配与出包低保真','csr-adaptation-lowfi.html'],
+    ['对话、配置画布与变更确认','BMC-探索/csr-ai-workbench/README.md','左侧对话保留任务与决策，右侧画布、配置和检查同步定位对象。确认前预览差异，应用后可撤销并继续验证。'],
+    ['CSR 适配与出包方案说明','BMC-探索/CSR适配与出包-方案说明.md','从整机逐级定位板卡和器件，用独立窗口对照配置。AI 遇到不确定项请求人工决策，再进入校验和交付。'],
+  ]],
+  ['设计方案','原有接口与数据梳理',[
+    ['工作台接口与入口契约','docs/现有工作台接口与入口契约.md','本仓整理原版工程选择、文件上传、Agent 命令、分屏与保存入口，记录每个入口传递的数据和去向。'],
+    ['工作台数据结构','docs/现有工作台数据结构.md','本仓梳理原版工程、CSR 文档、管理拓扑和任务状态之间的关系，供原型接入时核对。'],
+  ]],
+  ['基于上游改造','欢迎页 · 交互与视觉迭代',[
+    ['产品欢迎页','public/welcome.html'],
+  ]],
+  ['同版迁入','SMC · 归属待确认',[
     ['SMC 偏移量计算','public/smc-offset/index.html'],
+  ]],
+  ['上游参考','原版工具与场景',[
+    ['Studio 项目启动页','public/launch.html'],
+    ['环境安装与引导','public/ai-install.html'],
     ['能效调速配置','public/vue-topo/cooling-config/index.html'],
     ['一键日志解析','public/log-reviewer.html'],
-    ['3D 硬件模拟','public/3d-viewer/index.html']
+    ['3D 硬件模拟','public/3d-viewer/index.html'],
   ]],
-  ['设计方案','研发交接与版本',[
-    ['工作台接口与入口契约','docs/现有工作台接口与入口契约.md'],
-    ['工作台数据结构','docs/现有工作台数据结构.md'],
+  ['上游参考','原版规范与设计记录',[
+    ['PTO 设计系统','public/PTO_Design_System_Guide.html'],
+    ['暗色 IDE 设计手册','public/design-playbook.html'],
+    ['板卡、器件与整机告警设计走查','docs/board-config-phase2-design-review.md'],
+    ['设计约束与已知问题','分析材料/知识空间/已知约束.md'],
+    ['设计决策记录','分析材料/知识空间/历史决策.md'],
+    ['设计师 AI 工作流复盘','分析材料/体验设计师AI工作流实验_总结与沉淀.md'],
+    ['硬件可视化指南','分析材料/hardware-viz-guide.md'],
+    ['视觉规范','分析材料/知识空间/视觉规范.md'],
+    ['3D 可视化技术与交互对比','docs/3d-libraries-and-patterns.md'],
+  ]],
+  ['上游参考','原版分析与交接资料',[
+    ['BMC 领域概念词典','分析材料/知识空间/概念词典.md'],
+    ['CSR 软硬件关联分析','分析材料/openUBMC_CSR_软硬件关联分析.md'],
+    ['开源仓数据清单','docs/openUBMC开源仓数据抽成清单.md'],
+    ['一键日志解析需求报告','public/log-reviewer-analysis/report.html'],
+    ['偏移量、表达式与能效调速工具分析','docs/tool-views-analysis.md'],
+    ['硬件拓扑与 I²C 连线分析','分析材料/硬件拓扑展开视图_I2C连线分析.md'],
     ['日志解析接口契约','分析材料/openUBMC一键日志解析_需求分析/interface-contract.md'],
     ['日志解析数据结构','分析材料/openUBMC一键日志解析_需求分析/data-structure.md'],
-    ['版本发布记录','public/release-notes.html']
-  ]]
+    ['版本发布记录','public/release-notes.html'],
+  ]],
 ]
 const local = location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)
 const publicRoot = local ? '../web-app/public/' : '../'
-const repo = 'https://github.com/charlottezhuang97-jpg/BMC-explore/blob/main/'
+const repo = 'https://github.com/charlottezhuang97-jpg/BMC-explore/blob/8b084e10d159eccd4ab031517fab3d150720d9a8/'
+const upstream = 'https://github.com/Cinnnnnnndy/BMC/blob/555c7e4c36aacc1abb186b7009392c2401ed0959/'
+const examples = {
+  '从 HeyPCB 到进风温度配置':'csr-ai-workbench/index.html',
+  '对话、配置画布与变更确认':'csr-ai-workbench/index.html',
+  'CSR 适配与出包方案说明':'csr-adaptation-lowfi.html',
+  '现有工作台基线与体验假设':'工作地图-CSR协作.html'
+}
 document.querySelector('[data-public]').href = publicRoot+'launch.html'
-function entry([title,path,content]) {
+function entry([title,path,content],stage) {
+  if (path.endsWith('.md')) {
+    const source = stage === '上游参考' ? upstream : repo
+    const description = content || '上游 BMC 仓库随基线保留的资料，由原项目维护。'
+    const preview = examples[title] ? '<a href="'+examples[title]+'">体验相关原型</a>　' : ''
+    const panel = document.createElement('details')
+    panel.dataset.keywords = path
+    panel.innerHTML = '<summary>'+title+'</summary><p>'+description+'</p><p>'+preview+
+      '<a href="'+source+path+'">阅读排版全文</a>'+
+      (local ? '　<a href="../'+path+'">本地 Markdown 源文件</a>' : '')+'</p>'
+    return panel
+  }
   const node = document.createElement(Array.isArray(content) ? 'details' : 'a')
   if (Array.isArray(content)) {
     node.innerHTML = '<summary>'+title+'</summary>'+content.map(text=>'<p>'+text+'</p>').join('')
     return node
   }
-  const doc = path.endsWith('.md')
-  const label = doc ? '文档' : path.endsWith('.png') ? '图片' : '页面'
+  const label = path.endsWith('.png') ? '图片' : '页面'
   node.className = 'row'
   node.dataset.kind = label
-  node.href = doc ? (local ? '../' : repo)+path : path.replace(/^public\//,publicRoot)
+  node.href = path.replace(/^public\//,publicRoot)
   node.textContent = title
   node.dataset.keywords = [path,content].join(' ')
   return node
@@ -236,7 +282,7 @@ function createButton(title,key) {
   button.dataset.key = key
   button.onclick = () => {
     selected = key
-    document.querySelector('h1').textContent = key || '全部交付件'
+    if (!key) input.value = ""
     toggleMenu(false)
     filter()
     window.scrollTo(0,0)
@@ -244,17 +290,24 @@ function createButton(title,key) {
   return button
 }
 const all = createButton('文件目录','')
-all.title = '查看全部交付件'
+all.title = '查看本仓设计成果'
 const count = document.createElement('span')
 count.id = 'count'
 count.setAttribute('aria-live','polite')
 all.prepend(nav.querySelector('h2 svg'))
 all.append(count)
 nav.querySelector('h2').append(all)
+const included = new Set(['战略层','设计过程','设计方案','基于上游改造'])
+const originNotes = {
+  '基于上游改造':'欢迎页沿用原版框架。本仓后续移除 Agent 工作台、调整流程插图与玻璃蒙层。角色流程版在两仓均有同版记录。',
+  '同版迁入':'本仓发布的独立 SMC 原型与上游曾撤销的文件完全一致。这里只记录迁入与发布，原始设计归属待确认。',
+  '上游参考':'Cinnnnnnndy/BMC · 555c7e4 已包含以下文件，本仓沿用。',
+  '本机资料':'这些文件尚未提交，当前展示本机版本。'
+}
 function addGroup(stage,name,items) {
   if (!branches.has(stage)) {
     const branch = document.createElement('details')
-    branch.open = true
+    branch.open = included.has(stage)
     branch.innerHTML = '<summary>'+stage+'</summary><div class="children"></div>'
     branches.set(stage,branch.lastChild)
     nav.append(branch)
@@ -263,7 +316,12 @@ function addGroup(stage,name,items) {
   branches.get(stage).append(button)
   const article = document.createElement('article')
   article.innerHTML = '<h3><span>'+stage+'</span>'+name+'</h3>'
-  article.append(...items.map(entry))
+  if (originNotes[stage]) {
+    const note = document.createElement('p')
+    note.textContent = originNotes[stage]
+    article.append(note)
+  }
+  article.append(...items.map(item=>entry(item,stage)))
   categories.set(name,{stage,article})
   catalog.append(article)
 }
@@ -272,7 +330,7 @@ function addLocalDraft(title,path,asset) {
   const preview = new Image()
   preview.onload = () => {
     const name = '本地草稿 · 未提交'
-    if (!categories.has(name)) addGroup('设计过程',name,[])
+    if (!categories.has(name)) addGroup('本机资料',name,[])
     categories.get(name).article.append(entry([title,path]))
     filter()
   }
@@ -284,19 +342,23 @@ function filter() {
   let visible = 0
   for (const [name,{stage,article}] of categories) {
     let matches = 0
-    for (const item of [...article.children].slice(1)) {
+    const items = article.querySelectorAll(':scope > a, :scope > details')
+    for (const item of items) {
       const text = [stage,name,item.textContent,item.dataset.keywords].join(' ')
       item.hidden = !text.toLowerCase().includes(query)
       if (!item.hidden) matches++
     }
-    article.hidden = !matches || Boolean(selected && name !== selected)
-    total += matches
+    const inScope = selected ? name === selected : included.has(stage) || query.length > 0
+    article.hidden = !matches || !inScope
+    if (included.has(stage)) total += items.length
     if (!article.hidden) visible += matches
   }
   for (const button of nav.querySelectorAll('button')) {
     if (button.dataset.key === selected) button.setAttribute('aria-current','true')
     else button.removeAttribute('aria-current')
   }
+  document.querySelector('#workflow').hidden = Boolean(selected || query)
+  document.querySelector('h1').textContent = selected || (query ? '全部来源搜索结果' : '本仓设计成果')
   count.textContent = total
   document.querySelector('#empty').hidden = visible > 0
 }

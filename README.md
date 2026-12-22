@@ -1,24 +1,27 @@
-[README.md](https://github.com/user-attachments/files/26425568/README.md)
-[README.md](https://github.com/user-attachments/files/26425568/README.md)
 # openUBMC CSR 拓扑图形化编辑器
 
-**[设计中心 · 主站入口](BMC-探索/设计中心.html)** · [工作地图](BMC-探索/工作地图-CSR协作.html) · [产品启动页](web-app/public/launch.html)
+**[设计中心 · 主站入口](BMC-探索/设计中心.html)** · [工作地图](BMC-探索/工作地图-CSR协作.html) · [上游 Studio 启动页](web-app/public/launch.html)
 
 下载仓库后用浏览器打开 `BMC-探索/设计中心.html`，可按阶段筛选或搜索交付件。需要加载本地数据的交互原型可在仓库根目录运行 `python3 -m http.server 8080` 后访问 [本地设计中心](http://localhost:8080/BMC-探索/设计中心.html)。
 
-| 目录 | 交付内容 |
+## Fork 来源与设计贡献
+
+本仓从 [Cinnnnnnndy/BMC](https://github.com/Cinnnnnnndy/BMC/tree/555c7e4c36aacc1abb186b7009392c2401ed0959) 延续开发。以共同快照 `555c7e4` 为比较基线。上游已实现工程加载、拓扑编辑、传感器和事件配置、仿真与出包。原有设计系统、设计审查、知识空间和日志解析资料归入上游参考。
+
+charlottezhuang97-jpg 在 BMC-explore 中整理了[原有工作台分析](docs/现有工作台基线分析.md)与[竞品研究](docs/竞品库/README.md)，新增[客户与商业生态](BMC-探索/产品战略-客户与商业生态.html)、工作地图及[配置画布原型](BMC-探索/csr-ai-workbench/index.html)。以进风温度配置为例，用户从任务进入对话，通过画布定位对象、处理门限冲突、确认差异，再选择验证与交付方式。拓扑连线参考了上游的多连线示例。
+
+| 入口 | 版本依据与贡献范围 |
 | --- | --- |
-| 战略层 | [客户、商业数据与行业案例](BMC-探索/产品战略-客户与商业生态.html) |
-| 设计过程 | [工作台基线](docs/现有工作台基线分析.md)、[竞品库](docs/竞品库/README.md)、[设计走查](docs/board-config-phase2-design-review.md)、[研究与决策记录](分析材料/知识空间/) |
-| 设计方案 | [设计 Pattern](web-app/public/design-playbook.html)、[关键场景](BMC-探索/csr-ai-workbench/)、[研发交接](docs/现有工作台接口与入口契约.md) |
+| [产品欢迎页](web-app/public/welcome.html) | 本仓 `0d25ede` 与上游 `d6cd748` 的欢迎页 HTML 相同。本仓后续精简 Agent 工作台，调整插图和玻璃蒙层。 |
+| [SMC 偏移量](web-app/public/smc-offset/index.html) | 本仓 `e38b28f` 与上游 `8251356` 的 HTML 相同。上游随后以 `870efb0` 撤销。本仓记录为同版迁入，初始设计归属待确认。 |
+
+提交记录用于确认版本关系。设计中心默认只统计新增和改造条目，上游参考、同版迁入与本地草稿分别列出。
+
+## 上游 CSR 编辑器说明
 
 将 CSR (Component Self-description Record) 的 JSON 文本转化为可视化拓扑树，支持拖拽操作、事件配置、传感器配置与仿真调试。
 
 基于 [openUBMC 板卡适配指南](https://www.openubmc.cn/docs/zh/development/tool_guide/board_integration_guide.html) 设计。
-
-## 产品战略
-
-- [客户与商业生态](BMC-探索/产品战略-客户与商业生态.html) — 五类客户、鲲鹏与 openUBMC 商业数据、公开合作案例及产品方向。
 
 ## Web 工具（推荐）
 
