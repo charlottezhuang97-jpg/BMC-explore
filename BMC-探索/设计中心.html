@@ -7,71 +7,76 @@
 <link rel="icon" href="favicon.svg">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#edf3ff;--quiet:#a5b3ca;--line:#26344a;--blue:#99baff}
-body{margin:0;background:#090f19;color:var(--ink);font:15px/1.65 system-ui,"PingFang SC",sans-serif}
-main,header{width:min(1190px,92%);margin:auto}
-header,nav,.bar,.row,summary{display:flex;align-items:center;gap:14px}
-header{padding:20px 0;border-bottom:1px solid var(--line)}
-header img{width:32px}
-header a,.bar span,.row small,summary small{margin-left:auto}
+:root{color-scheme:dark;--line:#253144;--quiet:#9cacc3;--blue:#a6c6ff}
+body{margin:0;background:#0b111b;color:#e8effb;font:15px/1.6 system-ui,"PingFang SC",sans-serif}
 a{color:inherit;text-decoration:none}
-a:hover,summary:hover{color:var(--blue)}
-header a,p,small,.bar span{color:var(--quiet)}
-main{padding:36px 0 100px}
-h1,h2,h3,p{margin:0}
-h1{font-size:36px;letter-spacing:-1px}
-h2{font-size:23px;margin:34px 0 14px}
-h3{font-size:18px}
-.cards,.groups{display:grid;gap:16px;grid-template-columns:repeat(3,1fr)}
-.cards{margin:24px 0 34px}
-.cards a{position:relative;border-radius:18px;padding:24px;border:1px solid #334c76;background:linear-gradient(115deg,#17294a,#101a2c);overflow:hidden;min-height:160px}
-.cards a:nth-child(2){background:linear-gradient(115deg,#252044,#171a31);border-color:#463f72}
-.cards a:nth-child(3){background:linear-gradient(115deg,#102f38,#101e2b);border-color:#27505b}
-.cards img{position:absolute;right:2%;bottom:8%;width:35%;height:82%;object-fit:contain;transition:transform .2s}
-.cards a:hover img{transform:translateY(-4px)}
-.cards p{font-size:13px;margin:5px 0 20px}
-.cards span{font-size:13px;color:#c2dbff}
-.bar{flex-wrap:wrap;border-block:1px solid var(--line);padding:14px 0;gap:10px}
-nav{gap:5px;flex-wrap:wrap}
-button,input{font:inherit;color:inherit;border-radius:9px;padding:8px 14px;border:1px solid transparent;background:transparent}
-button{cursor:pointer;font-size:14px}
-button[aria-pressed=true]{background:#233d68;color:#dce9ff}
-button:hover{border-color:#456395}
-input{background:#101a29;border-color:var(--line);width:260px}
-.bar span{font-size:13px}
-.groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-article{border:1px solid var(--line);background:#101927;border-radius:15px;padding:18px 22px}
-article h3{color:var(--blue);margin-bottom:10px;font-size:16px}
-.row,summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--line)}
-.row small,summary small{white-space:nowrap;font-size:12px}
-.row:hover small,summary:hover small{color:inherit}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button,summary{cursor:pointer}
+header,.heading,.row,main summary,nav button{display:flex;align-items:center;gap:12px}
+header{height:64px;padding:0 24px;background:#101926;border-bottom:1px solid var(--line)}
+header img{width:30px}
+header span{border-left:1px solid #38475c;padding-left:14px;color:#bfcee4}
+.layout{display:grid;grid-template-columns:286px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#0f1724;border-right:1px solid var(--line);padding:20px 15px}
+aside a,nav button,nav summary{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:7px;font-size:14px}
+aside a{color:#bbcbe1}
+aside a::after{content:'↗';float:right;color:#8596b2}
+nav{border-top:1px solid var(--line);padding-top:16px;margin-top:15px}
+nav button{display:flex;justify-content:space-between;color:#bbcadf}
+nav summary{font-weight:600;margin-top:4px}
 summary::-webkit-details-marker{display:none}
-details p{font-size:14px;margin-bottom:12px}
-details a{color:var(--blue)}
-details[open] summary{color:var(--blue)}
+nav summary::before{content:'›';display:inline-block;margin-right:12px;font-size:18px;line-height:1;transition:transform .15s}
+nav details[open]>summary::before{transform:rotate(90deg)}
+nav .children{margin-left:16px;padding-left:9px;border-left:1px solid #344258}
+nav small,.heading span,main small,aside h2{color:var(--quiet);font-size:13px;font-weight:400}
+aside h2{margin:0 12px 8px}
+nav button[aria-current],nav button[aria-current] small{color:#c6ddff;background:#203b64}
+aside a:hover,nav button:hover,summary:hover,.row:hover{background:#182539;color:var(--blue)}
+main{width:min(100%,1100px);margin:0 auto;padding:36px 5% 100px;min-width:0}
+.heading{flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:26px;margin:0}
+input{margin-left:auto;width:min(100%,290px);background:#101a29;border:1px solid #344258;border-radius:8px;padding:9px 14px;font-size:14px}
+article{margin:0 0 28px}
+h3{font-size:15px;color:var(--blue);margin:0;padding:10px 12px;background:#131f31;border-radius:6px}
+.row,main summary{padding:14px 12px;border-bottom:1px solid var(--line)}
+main small{white-space:nowrap;margin-left:auto}
+main details p{margin:12px;color:#c0cfe4}
+main details a{color:var(--blue)}
+main details[open] summary{color:var(--blue)}
+#menu{display:none}
 [hidden]{display:none!important}
-#empty{padding:40px 0}
-@media(max-width:850px){.cards,.groups{grid-template-columns:1fr}.cards a{min-height:130px;padding:18px}.cards p{margin-bottom:10px}input{width:100%}.bar span{margin:0}header{font-size:13px;gap:6px}article{padding:16px}.cards img{right:4%}h1{font-size:30px}}
+@media(max-width:760px){
+ header{padding:0 14px;font-size:13px;gap:8px}
+ #menu{display:block;margin-left:auto;padding:6px;color:var(--blue)}
+ .layout{display:block}
+ aside{display:none;position:fixed;inset:64px 0 0;height:auto;z-index:2}
+ body:has(#menu[aria-expanded=true]){overflow:hidden}
+ body:has(#menu[aria-expanded=true]) aside{display:block}
+ main{padding:22px 14px}
+ h1{font-size:21px}
+ input{width:100%}
+ .row,main summary{padding:12px 6px;font-size:14px}
+}
 </style>
 </head>
 <body>
-<header><img src="favicon.svg" alt=""><b>openUBMC Studio</b><a href="工作地图-CSR协作.html">工作地图 ↗</a></header>
+<header><img src="favicon.svg" alt=""><b>openUBMC Studio</b><span>设计中心</span>
+<button id="menu" aria-controls="sidebar" aria-expanded="false">☰ 目录</button></header>
+<div class="layout">
+<aside id="sidebar">
+<h2>常用入口</h2>
+<a href="产品战略-客户与商业生态.html">客户与商业生态</a>
+<a href="工作地图-CSR协作.html">设计工作地图</a>
+<a data-public href="../web-app/public/launch.html">产品原型主站</a>
+<nav aria-label="设计文件目录"><h2>文件目录</h2></nav>
+</aside>
 <main>
-<h1>设计中心</h1>
-<p>从客户需求、设计依据到可体验的产品方案</p>
-<div class="cards">
-<a href="产品战略-客户与商业生态.html"><img src="home-assets/stage-release.png" alt=""><h3>客户与商业生态</h3><p>五类客户与商业数据</p><span>查看产品战略 →</span></a>
-<a href="工作地图-CSR协作.html"><img src="home-assets/stage-development.png" alt=""><h3>设计工作地图</h3><p>从想法到 CSR 适配任务</p><span>进入工作地图 →</span></a>
-<a data-public="launch.html" href="../web-app/public/launch.html"><img src="home-assets/stage-debug.png" alt=""><h3>产品原型主站</h3><p>Studio 工作台与工具集</p><span>浏览全部模块 →</span></a>
-</div>
-<div class="bar">
-<nav aria-label="交付阶段"><button aria-pressed="true">全部</button><button>战略层</button><button>设计过程</button><button>设计方案</button></nav>
-<span id="count" aria-live="polite"></span>
-<input type="search" placeholder="搜索文件、场景或关键词" aria-label="搜索设计交付件">
-</div>
+<div class="heading"><h1>全部交付件</h1><span id="count" aria-live="polite"></span>
+<input type="search" placeholder="搜索文件、场景或关键词" aria-label="搜索设计交付件"></div>
 <div id="catalog"></div>
-<p id="empty" hidden>没有匹配的交付件，请更换关键词或切换到全部。</p>
+<p id="empty" hidden>当前目录没有匹配项，请修改关键词或选择全部交付件。</p>
 </main>
+</div>
 <script>
 const strategy = '产品战略-客户与商业生态.html'
 const groups = [
@@ -173,59 +178,85 @@ function entry([title,path,content]) {
   return node
 }
 const catalog = document.querySelector('#catalog')
-function addLocalDraft(title, path, asset) {
+const nav = document.querySelector('nav')
+const menu = document.querySelector('#menu')
+const input = document.querySelector('input')
+const branches = new Map()
+const categories = new Map()
+let selected = ''
+function toggleMenu(open) {
+  menu.setAttribute('aria-expanded',String(open))
+  menu.textContent = open ? '× 关闭' : '☰ 目录'
+}
+menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
+document.addEventListener('keydown',event => {
+  if (event.key === 'Escape') toggleMenu(false)
+})
+function createButton(title,key) {
+  const button = document.createElement('button')
+  button.append(title,document.createElement('small'))
+  button.dataset.key = key
+  button.onclick = () => {
+    selected = key
+    document.querySelector('h1').textContent = title
+    toggleMenu(false)
+    filter()
+    window.scrollTo(0,0)
+  }
+  return button
+}
+const all = createButton('全部交付件','')
+nav.append(all)
+function addGroup(stage,name,items) {
+  if (!branches.has(stage)) {
+    const branch = document.createElement('details')
+    branch.open = true
+    branch.innerHTML = '<summary>'+stage+'</summary><div class="children"></div>'
+    branches.set(stage,branch.lastChild)
+    nav.append(branch)
+  }
+  const button = createButton(name,name)
+  branches.get(stage).append(button)
+  const article = document.createElement('article')
+  article.innerHTML = '<h3>'+stage+'　/　'+name+'</h3>'
+  article.append(...items.map(entry))
+  categories.set(name,{stage,article,button})
+  catalog.append(article)
+}
+for (const group of groups) addGroup(...group)
+function addLocalDraft(title,path,asset) {
   const preview = new Image()
   preview.onload = () => {
-    const section = catalog.children[1].lastChild
-    let drafts = section.querySelector('.drafts')
-    if (!drafts) {
-      drafts = document.createElement('article')
-      drafts.className = 'drafts'
-      drafts.innerHTML = '<h3>本地草稿 · 未提交</h3>'
-      section.append(drafts)
-    }
-    drafts.append(entry([title,path]))
+    const name = '本地草稿 · 未提交'
+    if (!categories.has(name)) addGroup('设计过程',name,[])
+    categories.get(name).article.append(entry([title,path]))
     filter()
   }
   preview.src = asset
 }
-const buttons = document.querySelectorAll('nav button')
-for (const button of [...buttons].slice(1)) {
-  const section = document.createElement('section')
-  section.innerHTML = '<h2>'+button.textContent+'</h2><div class="groups"></div>'
-  for (const [stage,name,items] of groups) {
-    if (stage !== button.textContent) continue
-    const article = document.createElement('article')
-    article.innerHTML = '<h3>'+name+'</h3>'
-    article.append(...items.map(entry))
-    section.lastChild.append(article)
-  }
-  catalog.append(section)
-}
-const input = document.querySelector('input')
 function filter() {
-  const stage = document.querySelector('[aria-pressed=true]').textContent
   const query = input.value.trim().toLowerCase()
-  let count = 0
-  for (const section of catalog.children) {
-    const title = section.firstChild.textContent
-    const visible = stage === '全部' || stage === title
-    for (const group of section.lastChild.children) {
-      for (const item of [...group.children].slice(1)) {
-        const text = [title,group.firstChild.textContent,item.textContent,item.dataset.keywords].join(' ')
-        item.hidden = !visible || !text.toLowerCase().includes(query)
-        if (!item.hidden) count++
-      }
-      group.hidden = !group.querySelector(':scope > :not(h3):not([hidden])')
+  let total = 0
+  let visible = 0
+  for (const [name,{stage,article,button}] of categories) {
+    let matches = 0
+    for (const item of [...article.children].slice(1)) {
+      const text = [stage,name,item.textContent,item.dataset.keywords].join(' ')
+      item.hidden = !text.toLowerCase().includes(query)
+      if (!item.hidden) matches++
     }
-    section.hidden = !section.querySelector('article:not([hidden])')
+    button.lastChild.textContent = matches
+    article.hidden = !matches || Boolean(selected && name !== selected)
+    total += matches
+    if (!article.hidden) visible += matches
   }
-  document.querySelector('#count').textContent = count+' 项'
-  document.querySelector('#empty').hidden = count > 0
-}
-for (const button of buttons) button.onclick = () => {
-  for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
-  filter()
+  for (const button of nav.querySelectorAll('button')) {
+    if (button.dataset.key === selected) button.setAttribute('aria-current','true')
+    else button.removeAttribute('aria-current')
+  }
+  all.lastChild.textContent = total
+  document.querySelector('#count').textContent = visible+' 项'
+  document.querySelector('#empty').hidden = visible > 0
 }
 input.oninput = filter
 filter()
