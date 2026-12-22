@@ -45,7 +45,7 @@ summary::-webkit-details-marker{display:none}
 nav summary::before{content:'';display:inline-block;width:6px;height:6px;border:solid #71767c;border-width:0 1.5px 1.5px 0;margin:0 13px 2px 2px;transform:rotate(-45deg);transition:transform .15s}
 nav details[open]>summary::before{transform:rotate(45deg)}
 nav .children{margin-left:17px;padding-left:9px;border-left:1px solid #dddfe3}
-main small,aside h2{color:var(--quiet);font:12px/1.6 var(--mono)}
+aside h2{color:var(--quiet);font:12px/1.6 var(--mono)}
 aside h2{display:flex;align-items:center;gap:8px;margin:0 12px 8px;letter-spacing:.1em}
 aside h2 svg{width:16px;height:16px;flex:none;fill:#e1edff;stroke:#3168ac;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 aside a:hover,nav button:hover,nav summary:hover{background:#eeeef0}
@@ -72,7 +72,6 @@ article>:nth-child(n+3){border-top:1px solid #eff0f2}
 .row::before,main summary::before{content:'';flex:none;width:11px;height:14px;border:1.4px solid currentColor;border-radius:2px;color:#78869c;background:linear-gradient(currentColor,currentColor) center 5px/6px 1px no-repeat,linear-gradient(currentColor,currentColor) center 8px/6px 1px no-repeat}
 .row[data-kind="页面"]::before{width:14px;height:11px;color:#447ac0;background:linear-gradient(currentColor,currentColor) center 3px/100% 1px no-repeat}
 .row[data-kind="图片"]::before{color:#138468}
-main small{white-space:nowrap;margin-left:auto}
 main details{overflow:hidden}
 main details p{margin:0;padding:0 22px 16px;color:#454951;line-height:1.9}
 main details a,main details[open] summary{color:var(--blue)}
@@ -129,7 +128,6 @@ const groups = [
     ['五类客户画像与交付关系',strategy+'#customers','OEM KPN IBV 部件商 芯片商'],
     ['鲲鹏与 openUBMC 商业数据',strategy+'#commercial'],
     ['产业合作案例与产品方向',strategy+'#cases'],
-    ['产品需求与待办','BMC-探索/产品TODO.md']
   ]],
   ['战略层','行业分析与业务基础',[
     ['行业分析 · 硬件与固件如何协作','行业研判',[
@@ -142,12 +140,6 @@ const groups = [
     ['开源仓数据清单','docs/openUBMC开源仓数据抽成清单.md']
   ]],
   ['设计过程','用户研究与测评',[
-    ['用户测评 · 进风温度告警配置','待执行',[
-      '招募参与过板卡适配的 OEM、KPN 和 IBV 工程师，记录其角色、CSR 经验和日常工具。使用<a href="csr-ai-workbench/index.html">配置演示</a>中的工作副本。',
-      '给参与者的任务是将进风温度一般告警门限调到 50°C，检查相关告警，说明如何处理风险，并展示准备交付的变更。',
-      '观察者记录能否独立发现严重门限 48°C 的冲突、说明调整依据、检查变更范围并区分仿真与实机验证。最后请参与者演示撤销。',
-      '每次记录匿名编号、任务结果、用时、求助次数、误操作及原话。按角色汇总阻塞点与改进建议，复测时沿用同一任务。尚未采集实测结果。'
-    ]],
     ['现有工作台基线与体验假设','docs/现有工作台基线分析.md'],
     ['板卡、器件与整机告警设计走查','docs/board-config-phase2-design-review.md'],
     ['设计约束与已知问题','分析材料/知识空间/已知约束.md']
@@ -211,7 +203,7 @@ document.querySelector('[data-public]').href = publicRoot+'launch.html'
 function entry([title,path,content]) {
   const node = document.createElement(Array.isArray(content) ? 'details' : 'a')
   if (Array.isArray(content)) {
-    node.innerHTML = '<summary>'+title+'<small>'+path+' ＋</small></summary>'+content.map(text=>'<p>'+text+'</p>').join('')
+    node.innerHTML = '<summary>'+title+'</summary>'+content.map(text=>'<p>'+text+'</p>').join('')
     return node
   }
   const doc = path.endsWith('.md')
@@ -219,7 +211,7 @@ function entry([title,path,content]) {
   node.className = 'row'
   node.dataset.kind = label
   node.href = doc ? (local ? '../' : repo)+path : path.replace(/^public\//,publicRoot)
-  node.innerHTML = title+'<small>'+label+' ↗</small>'
+  node.textContent = title
   node.dataset.keywords = [path,content].join(' ')
   return node
 }
