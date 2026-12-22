@@ -46,7 +46,8 @@ nav summary::before{content:'';display:inline-block;width:6px;height:6px;border:
 nav details[open]>summary::before{transform:rotate(45deg)}
 nav .children{margin-left:17px;padding-left:9px;border-left:1px solid #dddfe3}
 main small,aside h2{color:var(--quiet);font:12px/1.6 var(--mono)}
-aside h2{margin:0 12px 8px;letter-spacing:.1em}
+aside h2{display:flex;align-items:center;gap:8px;margin:0 12px 8px;letter-spacing:.1em}
+aside h2 svg{width:16px;height:16px;flex:none;fill:#e1edff;stroke:#3168ac;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 aside a:hover,nav button:hover,nav summary:hover{background:#eeeef0}
 nav .children button[aria-current]{color:var(--blue);background:#e7f0ff;font-weight:600}
 nav h2 button{width:fit-content;gap:8px;padding:2px 0;font:inherit;letter-spacing:inherit;color:inherit}
@@ -96,11 +97,23 @@ main details a,main details[open] summary{color:var(--blue)}
 <button id="menu" aria-controls="sidebar" aria-expanded="false">☰ 目录</button></header>
 <div class="layout">
 <aside id="sidebar">
-<h2>常用入口</h2>
+<h2>
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M14 2 4 13h7l-1 9L20 10h-7z"/>
+  </svg>
+  快捷入口
+</h2>
 <a href="产品战略-客户与商业生态.html">客户与商业生态</a>
 <a href="工作地图-CSR协作.html">设计工作地图</a>
 <a data-public href="../web-app/public/launch.html">产品原型主站</a>
-<nav aria-label="设计文件目录"><h2></h2></nav>
+<nav aria-label="设计文件目录">
+  <h2>
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/>
+      <path d="M2 10h20"/>
+    </svg>
+  </h2>
+</nav>
 </aside>
 <main>
 <div class="heading"><h1>全部交付件</h1>
@@ -243,6 +256,7 @@ all.title = '查看全部交付件'
 const count = document.createElement('span')
 count.id = 'count'
 count.setAttribute('aria-live','polite')
+all.prepend(nav.querySelector('h2 svg'))
 all.append(count)
 nav.querySelector('h2').append(all)
 function addGroup(stage,name,items) {
