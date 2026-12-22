@@ -243,3 +243,64 @@ dialog::backdrop { background: color-mix(in srgb, var(--background) 75%, transpa
 
 /* Shared primary-action silhouette, requested 2026-12-10. */
 button.btn-solid:not(.btn-icon),button.primary{border-radius:999px!important;padding-inline:24px}
+
+/* Reference-matched light drawing surface; the conversation shell stays dark.
+   Uses the same light palette as hardware-canvas.css, scoped to this graph. */
+#graph-view {
+  color-scheme: light;
+  --background: #eef0f6;
+  --surface-1: #f4f6fa;
+  --surface-2: #ffffff;
+  --surface-3: #e8edf7;
+  --surface-4: #dce7ff;
+  --foreground: #0f172a;
+  --foreground-secondary: #475569;
+  --foreground-muted: #64748b;
+  --border-subtle: #dfe4ed;
+  --border-default: #cbd5e1;
+  --border-strong: #94a3b8;
+  --primary: #2563eb;
+  --accent: #8794b5;
+  --accent-purple: #7c6bd6;
+  --warning: #a65d08;
+  --success: #087f5b;
+  --card-bg: var(--surface-2);
+  --card-shadow: none;
+  --card-border: transparent;
+  color: var(--foreground);
+  background: var(--background);
+}
+#graph-view .graph-viewport {
+  background-image: linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+#graph-view .object-node { background: var(--surface-2); }
+#graph-view .object-node:hover { background: var(--surface-1); }
+#graph-view .object-node.is-selected { background: var(--surface-4); }
+#graph-view .object-node.is-pending { opacity: .65; }
+#graph-view .threshold { background: var(--surface-2); }
+#graph-view .canvas-banner { background: var(--surface-2); }
+#graph-view .object-inspector { background: var(--surface-2); }
+#graph-view .canvas-footer { background: var(--background); }
+
+/* The right pane is a continuous drawing surface, without a page header. */
+#canvas-pane > .pto-ide-frame__pane-header,
+#canvas-pane > .object-toolbar { display: none; }
+#canvas-pane { background: #eef0f6; }
+#canvas-pane > #graph-view { margin: 0; border-radius: 0; }
+#canvas-pane > .workbench-status { background: #eef0f6; color: #475569; }
+
+/* Physical hardware is a board silhouette containing a pinned package;
+   scanner, sensor and alarm nodes remain software objects. */
+#graph-view .hardware-board {
+  height: 190px; padding: 0; background: white;
+  border-radius: 12px; box-shadow: none;
+  clip-path: polygon(0 0,24% 0,27% 5%,47% 5%,50% 0,100% 0,100% 77%,96% 77%,96% 84%,100% 84%,100% 100%,72% 100%,69% 95%,40% 95%,37% 100%,0 100%);
+}
+#graph-view .hardware-board:hover { background: white; }
+#graph-view .board-caption { position:absolute; left:14px; top:15px; font:var(--type-mono); color:var(--foreground-secondary); }
+#graph-view .physical-chip { position:absolute; width:150px; height:116px; left:44px; top:32px; }
+#graph-view .hardware-chip-name { position:absolute; top:147px; left:0; width:100%; text-align:center; font:var(--type-mono); }
+#graph-view .hardware-bus-label { position:absolute; top:170px; left:0; width:100%; text-align:center; font:var(--type-body-sm); color:var(--foreground-muted); }
+#graph-view .hardware-board.is-selected .physical-chip { outline:2px solid var(--primary); outline-offset:-12px; background:var(--surface-4); border-radius:var(--radius-sm); }

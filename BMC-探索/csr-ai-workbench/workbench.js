@@ -116,6 +116,13 @@
   function nodeCard(id,x,y,type,title,content) {
     const pending=(id==='chip'||id==='scanner')?state.stage<2:(id==='minor'||id==='major')?state.stage<3:false;
     const active=state.phase==='running'&&def(state.activeTask)?.target===id;
+    if(id==='chip') {
+      const pins=Array.from({length:8},(_,i)=>`<path d="M${57+i*8} 30v10 M${57+i*8} 100v10"/>`).join('');
+      return `<button class="object-node hardware-board ${state.target===id?'is-selected':''} ${pending?'is-pending':''}" style="left:${x}px;top:${y}px" data-action="select-node" data-target="${id}" data-x="${x}" data-y="${y}" aria-label="选择进风温度芯片，查看配置" ${pending?'disabled':''}>
+        <span class="board-caption">ExpBoard_1</span>
+        <svg class="physical-chip" viewBox="0 0 180 140" aria-hidden="true"><g fill="none" stroke="#b8b8b8" stroke-width="3" stroke-linecap="round">${pins}</g><rect x="43" y="40" width="94" height="60" rx="3" fill="white" stroke="#242424" stroke-width="1.5"/><path d="M49 46h82v48H49z" fill="#f1f1f1"/><text x="90" y="75" text-anchor="middle" fill="#555" font-size="11" font-family="monospace">LM75</text></svg>
+        <span class="hardware-chip-name">Lm75_InletTemp</span><span class="hardware-bus-label">I2c_8 · 地址 144</span></button>`;
+    }
     return `<button class="card-demo object-node ${id==='sensor'?'node-sensor':''} ${state.target===id?'is-selected':''} ${active?'is-active':''} ${pending?'is-pending':''}" style="left:${x}px;top:${y}px" data-action="select-node" data-target="${id}" data-x="${x}" data-y="${y}" aria-label="选择 ${title}" ${pending?'disabled':''}><span class="node-type"><span>${type}</span>${icon(id==='chip'?'chip':id==='sensor'?'locate':id==='scanner'?'search':'alert')}</span><strong class="node-title">${title}</strong><div class="node-id">${names[id]}</div>${content}</button>`;
   }
   function renderGraph() {
