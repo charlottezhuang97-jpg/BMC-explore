@@ -27,8 +27,17 @@ header span{border-left:1px solid #dadce0;padding-left:14px;color:var(--quiet);f
 .layout{display:grid;grid-template-columns:280px minmax(0,1fr)}
 aside{position:sticky;top:64px;height:calc(100dvh - 64px);overflow:auto;background:var(--paper);border-right:1px solid var(--line);padding:23px 16px}
 aside a,nav button,nav summary{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:7px;font-size:14px}
-aside a{color:#34373b}
-aside a::after{content:'↗';float:right;color:#757b85}
+aside a{display:flex;align-items:center;justify-content:space-between;color:#34373b}
+aside a::after{
+  content:'查看';
+  visibility:hidden;
+  padding:0 12px;
+  border-radius:8px;
+  background:#111;
+  color:white;
+  font:500 12px/24px system-ui,"PingFang SC",sans-serif;
+}
+aside a:is(:hover,:focus-visible)::after{visibility:visible}
 nav{border-top:1px solid var(--line);padding-top:18px;margin-top:16px}
 nav button{display:flex;align-items:center;justify-content:space-between;color:#44484f}
 nav summary{font-weight:600;margin-top:5px}
