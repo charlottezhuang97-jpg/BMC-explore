@@ -2,8 +2,15 @@
 [README.md](https://github.com/user-attachments/files/26425568/README.md)
 # openUBMC CSR 拓扑图形化编辑器
 
-> **[🚀 项目启动页 — 在线预览全部模块](https://cinnnnnnndy.github.io/BMC/launch.html)**
-> **[BMC-explore 工作地图（GitHub Pages）](https://charlottezhuang97-jpg.github.io/BMC-explore/BMC-%E6%8E%A2%E7%B4%A2/%E5%B7%A5%E4%BD%9C%E5%9C%B0%E5%9B%BE-CSR%E5%8D%8F%E4%BD%9C.html)**
+**[设计中心 · 主站入口](BMC-探索/设计中心.html)** · [工作地图](BMC-探索/工作地图-CSR协作.html) · [产品启动页](web-app/public/launch.html)
+
+下载仓库后用浏览器打开 `BMC-探索/设计中心.html`，可按阶段筛选或搜索交付件。需要加载本地数据的交互原型可在仓库根目录运行 `python3 -m http.server 8080` 后访问 [本地设计中心](http://localhost:8080/BMC-探索/设计中心.html)。
+
+| 目录 | 交付内容 |
+| --- | --- |
+| 战略层 | [客户、商业数据与行业案例](BMC-探索/产品战略-客户与商业生态.html) |
+| 设计过程 | [工作台基线](docs/现有工作台基线分析.md)、[竞品库](docs/竞品库/README.md)、[设计走查](docs/board-config-phase2-design-review.md)、[研究与决策记录](分析材料/知识空间/) |
+| 设计方案 | [设计 Pattern](web-app/public/design-playbook.html)、[关键场景](BMC-探索/csr-ai-workbench/)、[研发交接](docs/现有工作台接口与入口契约.md) |
 
 将 CSR (Component Self-description Record) 的 JSON 文本转化为可视化拓扑树，支持拖拽操作、事件配置、传感器配置与仿真调试。
 

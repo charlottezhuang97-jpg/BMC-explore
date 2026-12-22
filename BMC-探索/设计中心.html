@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openUBMC Studio · 设计中心</title>
+<link rel="icon" href="favicon.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#edf3ff;--quiet:#a5b3ca;--line:#26344a;--blue:#99baff}
+body{margin:0;background:#090f19;color:var(--ink);font:15px/1.65 system-ui,"PingFang SC",sans-serif}
+main,header{width:min(1190px,92%);margin:auto}
+header,nav,.bar,.row,summary{display:flex;align-items:center;gap:14px}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+header img{width:32px}
+header a,.bar span,.row small,summary small{margin-left:auto}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover{color:var(--blue)}
+header a,p,small,.bar span{color:var(--quiet)}
+main{padding:36px 0 100px}
+h1,h2,h3,p{margin:0}
+h1{font-size:36px;letter-spacing:-1px}
+h2{font-size:23px;margin:34px 0 14px}
+h3{font-size:18px}
+.cards,.groups{display:grid;gap:16px;grid-template-columns:repeat(3,1fr)}
+.cards{margin:24px 0 34px}
+.cards a{position:relative;border-radius:18px;padding:24px;border:1px solid #334c76;background:linear-gradient(115deg,#17294a,#101a2c);overflow:hidden;min-height:160px}
+.cards a:nth-child(2){background:linear-gradient(115deg,#252044,#171a31);border-color:#463f72}
+.cards a:nth-child(3){background:linear-gradient(115deg,#102f38,#101e2b);border-color:#27505b}
+.cards img{position:absolute;right:2%;bottom:8%;width:35%;height:82%;object-fit:contain;transition:transform .2s}
+.cards a:hover img{transform:translateY(-4px)}
+.cards p{font-size:13px;margin:5px 0 20px}
+.cards span{font-size:13px;color:#c2dbff}
+.bar{flex-wrap:wrap;border-block:1px solid var(--line);padding:14px 0;gap:10px}
+nav{gap:5px;flex-wrap:wrap}
+button,input{font:inherit;color:inherit;border-radius:9px;padding:8px 14px;border:1px solid transparent;background:transparent}
+button{cursor:pointer;font-size:14px}
+button[aria-pressed=true]{background:#233d68;color:#dce9ff}
+button:hover{border-color:#456395}
+input{background:#101a29;border-color:var(--line);width:260px}
+.bar span{font-size:13px}
+.groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+article{border:1px solid var(--line);background:#101927;border-radius:15px;padding:18px 22px}
+article h3{color:var(--blue);margin-bottom:10px;font-size:16px}
+.row,summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--line)}
+.row small,summary small{white-space:nowrap;font-size:12px}
+.row:hover small,summary:hover small{color:inherit}
+summary::-webkit-details-marker{display:none}
+details p{font-size:14px;margin-bottom:12px}
+details a{color:var(--blue)}
+details[open] summary{color:var(--blue)}
+[hidden]{display:none!important}
+#empty{padding:40px 0}
+@media(max-width:850px){.cards,.groups{grid-template-columns:1fr}.cards a{min-height:130px;padding:18px}.cards p{margin-bottom:10px}input{width:100%}.bar span{margin:0}header{font-size:13px;gap:6px}article{padding:16px}.cards img{right:4%}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header><img src="favicon.svg" alt=""><b>openUBMC Studio</b><a href="工作地图-CSR协作.html">工作地图 ↗</a></header>
+<main>
+<h1>设计中心</h1>
+<p>从客户需求、设计依据到可体验的产品方案</p>
+<div class="cards">
+<a href="产品战略-客户与商业生态.html"><img src="home-assets/stage-release.png" alt=""><h3>客户与商业生态</h3><p>五类客户与商业数据</p><span>查看产品战略 →</span></a>
+<a href="工作地图-CSR协作.html"><img src="home-assets/stage-development.png" alt=""><h3>设计工作地图</h3><p>从想法到 CSR 适配任务</p><span>进入工作地图 →</span></a>
+<a data-public="launch.html" href="../web-app/public/launch.html"><img src="home-assets/stage-debug.png" alt=""><h3>产品原型主站</h3><p>Studio 工作台与工具集</p><span>浏览全部模块 →</span></a>
+</div>
+<div class="bar">
+<nav aria-label="交付阶段"><button aria-pressed="true">全部</button><button>战略层</button><button>设计过程</button><button>设计方案</button></nav>
+<span id="count" aria-live="polite"></span>
+<input type="search" placeholder="搜索文件、场景或关键词" aria-label="搜索设计交付件">
+</div>
+<div id="catalog"></div>
+<p id="empty" hidden>没有匹配的交付件，请更换关键词或切换到全部。</p>
+</main>
+<script>
+const strategy = '产品战略-客户与商业生态.html'
+const groups = [
+  ['战略层','产品定位与客户',[
+    ['五类客户画像与交付关系',strategy+'#customers','OEM KPN IBV 部件商 芯片商'],
+    ['鲲鹏与 openUBMC 商业数据',strategy+'#commercial'],
+    ['产业合作案例与产品方向',strategy+'#cases'],
+    ['产品需求与待办','BMC-探索/产品TODO.md']
+  ]],
+  ['战略层','行业分析与业务基础',[
+    ['行业分析 · 硬件与固件如何协作','行业研判',[
+      '芯片商和部件商提供器件接口、驱动及描述文件。整机厂商将部件集成到机型中，KPN 伙伴围绕鲲鹏模组开发自有设备，IBV 可承担跨客户的固件定制与维护。',
+      '社区披露的服务器产品数和部件适配数分别反映整机覆盖与部件供给。对 Studio 而言，值得验证的是同一驱动能否跨机型复用，以及配置变更能否快速完成回归验证。',
+      '结合<a href="'+strategy+'#commercial">商业数据</a>与<a href="'+strategy+'#cases">合作案例</a>研判。复用率和验证耗时需通过项目记录确认。'
+    ]],
+    ['BMC 领域概念词典','分析材料/知识空间/概念词典.md'],
+    ['CSR 软硬件关联分析','分析材料/openUBMC_CSR_软硬件关联分析.md'],
+    ['开源仓数据清单','docs/openUBMC开源仓数据抽成清单.md']
+  ]],
+  ['设计过程','用户研究与测评',[
+    ['用户测评 · 进风温度告警配置','待执行',[
+      '招募参与过板卡适配的 OEM、KPN 和 IBV 工程师，记录其角色、CSR 经验和日常工具。使用<a href="csr-ai-workbench/index.html">配置演示</a>中的工作副本。',
+      '给参与者的任务是将进风温度一般告警门限调到 50°C，检查相关告警，说明如何处理风险，并展示准备交付的变更。',
+      '观察者记录能否独立发现严重门限 48°C 的冲突、说明调整依据、检查变更范围并区分仿真与实机验证。最后请参与者演示撤销。',
+      '每次记录匿名编号、任务结果、用时、求助次数、误操作及原话。按角色汇总阻塞点与改进建议，复测时沿用同一任务。尚未采集实测结果。'
+    ]],
+    ['现有工作台基线与体验假设','docs/现有工作台基线分析.md'],
+    ['板卡、器件与整机告警设计走查','docs/board-config-phase2-design-review.md'],
+    ['设计约束与已知问题','分析材料/知识空间/已知约束.md']
+  ]],
+  ['设计过程','竞品分析与设计借鉴',[
+    ['HeyPCB · AI 设计流程与截图','docs/竞品库/HeyPCB-AI-PCB设计工作台/README.md'],
+    ['从 HeyPCB 到进风温度配置','docs/竞品库/HeyPCB-AI-PCB设计工作台/BMC借鉴案例-进风温度/README.md'],
+    ['3D 可视化技术与交互对比','docs/3d-libraries-and-patterns.md'],
+    ['竞品库目录','docs/竞品库/README.md']
+  ]],
+  ['设计过程','需求分析与任务流程',[
+    ['一键日志解析需求报告','public/log-reviewer-analysis/report.html'],
+    ['工作台业务逻辑','docs/现有工作台业务逻辑.md'],
+    ['偏移量、表达式与能效调速工具分析','docs/tool-views-analysis.md'],
+    ['硬件拓扑与 I²C 连线分析','分析材料/硬件拓扑展开视图_I2C连线分析.md'],
+    ['CSR 适配与出包方案说明','BMC-探索/CSR适配与出包-方案说明.md']
+  ]],
+  ['设计过程','视觉方案与迭代记录',[
+    ['CSR 横向布局方案','csr-layout-v06-horizontal.png'],
+    ['CSR 纵向布局方案','csr-layout-v06-vertical.png'],
+    ['多窗口协作预览','csr-multi-window-preview.png'],
+    ['设计决策记录','分析材料/知识空间/历史决策.md'],
+    ['设计师 AI 工作流复盘','分析材料/体验设计师AI工作流实验_总结与沉淀.md']
+  ]],
+  ['设计方案','主站与任务入口',[
+    ['Studio 项目启动页','public/launch.html'],
+    ['产品欢迎页','public/welcome.html'],
+    ['工作地图与 CSR 协作','工作地图-CSR协作.html'],
+    ['AI 任务工作台','csr-ai-workbench/task-library.html'],
+    ['任务型工作台低保真','index.html']
+  ]],
+  ['设计方案','设计 Pattern 与规范',[
+    ['PTO 设计系统','public/PTO_Design_System_Guide.html'],
+    ['暗色 IDE 设计手册','public/design-playbook.html'],
+    ['对话、配置画布与变更确认','BMC-探索/csr-ai-workbench/README.md'],
+    ['硬件可视化指南','分析材料/hardware-viz-guide.md'],
+    ['视觉规范','分析材料/知识空间/视觉规范.md']
+  ]],
+  ['设计方案','关键场景与交互原型',[
+    ['环境安装与引导','public/ai-install.html'],
+    ['CSR 配置对话与告警门限','csr-ai-workbench/index.html'],
+    ['硬件适配拓扑','csr-ai-workbench/graph-first.html'],
+    ['CSR 适配与出包低保真','csr-adaptation-lowfi.html'],
+    ['SMC 偏移量计算','public/smc-offset/index.html'],
+    ['能效调速配置','public/vue-topo/cooling-config/index.html'],
+    ['一键日志解析','public/log-reviewer.html'],
+    ['3D 硬件模拟','public/3d-viewer/index.html']
+  ]],
+  ['设计方案','研发交接与版本',[
+    ['工作台接口与入口契约','docs/现有工作台接口与入口契约.md'],
+    ['工作台数据结构','docs/现有工作台数据结构.md'],
+    ['日志解析接口契约','分析材料/openUBMC一键日志解析_需求分析/interface-contract.md'],
+    ['日志解析数据结构','分析材料/openUBMC一键日志解析_需求分析/data-structure.md'],
+    ['版本发布记录','public/release-notes.html']
+  ]]
+]
+const local = location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)
+const publicRoot = local ? '../web-app/public/' : '../'
+const repo = 'https://github.com/charlottezhuang97-jpg/BMC-explore/blob/main/'
+document.querySelector('[data-public]').href = publicRoot+'launch.html'
+function entry([title,path,content]) {
+  const node = document.createElement(Array.isArray(content) ? 'details' : 'a')
+  if (Array.isArray(content)) {
+    node.innerHTML = '<summary>'+title+'<small>'+path+' ＋</small></summary>'+content.map(text=>'<p>'+text+'</p>').join('')
+    return node
+  }
+  const doc = path.endsWith('.md')
+  const label = doc ? '文档' : path.endsWith('.png') ? '图片' : '页面'
+  node.className = 'row'
+  node.href = doc ? (local ? '../' : repo)+path : path.replace(/^public\//,publicRoot)
+  node.innerHTML = title+'<small>'+label+' ↗</small>'
+  node.dataset.keywords = [path,content].join(' ')
+  return node
+}
+const catalog = document.querySelector('#catalog')
+function addLocalDraft(title, path, asset) {
+  const preview = new Image()
+  preview.onload = () => {
+    const section = catalog.children[1].lastChild
+    let drafts = section.querySelector('.drafts')
+    if (!drafts) {
+      drafts = document.createElement('article')
+      drafts.className = 'drafts'
+      drafts.innerHTML = '<h3>本地草稿 · 未提交</h3>'
+      section.append(drafts)
+    }
+    drafts.append(entry([title,path]))
+    filter()
+  }
+  preview.src = asset
+}
+const buttons = document.querySelectorAll('nav button')
+for (const button of [...buttons].slice(1)) {
+  const section = document.createElement('section')
+  section.innerHTML = '<h2>'+button.textContent+'</h2><div class="groups"></div>'
+  for (const [stage,name,items] of groups) {
+    if (stage !== button.textContent) continue
+    const article = document.createElement('article')
+    article.innerHTML = '<h3>'+name+'</h3>'
+    article.append(...items.map(entry))
+    section.lastChild.append(article)
+  }
+  catalog.append(section)
+}
+const input = document.querySelector('input')
+function filter() {
+  const stage = document.querySelector('[aria-pressed=true]').textContent
+  const query = input.value.trim().toLowerCase()
+  let count = 0
+  for (const section of catalog.children) {
+    const title = section.firstChild.textContent
+    const visible = stage === '全部' || stage === title
+    for (const group of section.lastChild.children) {
+      for (const item of [...group.children].slice(1)) {
+        const text = [title,group.firstChild.textContent,item.textContent,item.dataset.keywords].join(' ')
+        item.hidden = !visible || !text.toLowerCase().includes(query)
+        if (!item.hidden) count++
+      }
+      group.hidden = !group.querySelector(':scope > :not(h3):not([hidden])')
+    }
+    section.hidden = !section.querySelector('article:not([hidden])')
+  }
+  document.querySelector('#count').textContent = count+' 项'
+  document.querySelector('#empty').hidden = count > 0
+}
+for (const button of buttons) button.onclick = () => {
+  for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
+  filter()
+}
+input.oninput = filter
+filter()
+if (local) {
+  const comparison = '../docs/竞品库/AI硬件配置产品横向对比-2026-12-08/'
+  addLocalDraft('AI 硬件配置产品横向对比',comparison+'index.html',comparison+'images/flux.webp')
+  addLocalDraft('自然语言驱动硬件编程汇报','汇报-自然语言驱动硬件编程.html','report-assets/bmc-home-workmap.png')
+  const studio = document.createElement('link')
+  studio.rel = 'stylesheet'
+  studio.media = 'not all'
+  studio.onload = () => addLocalDraft('自然语言拓扑画布','csr-ai-workbench/nl-canvas-studio.html','favicon.svg')
+  studio.href = 'csr-ai-workbench/nl-canvas-studio.css'
+  document.head.append(studio)
+}
+</script>
+</body>
+</html>
