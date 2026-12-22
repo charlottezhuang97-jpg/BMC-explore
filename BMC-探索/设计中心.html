@@ -138,8 +138,8 @@ main details a,main details[open] summary{color:var(--blue)}
 <details><summary>查看 Fork 来源与版本依据</summary>
 <p>两个本地仓库共享 <a href="https://github.com/Cinnnnnnndy/BMC/tree/555c7e4c36aacc1abb186b7009392c2401ed0959">Cinnnnnnndy/BMC · 555c7e4</a>。以该快照作为比较基线，沿用文件归入上游参考。后续成果依据本仓提交记录整理，文件提交署名仅用于追踪版本。</p>
 <p>本仓先探索<a href="index.html">任务型工作台</a>（ddd9956），再把首页会话与评审交付串起来（1f52c79），并加入<a href="csr-ai-workbench/graph-first.html">总线汇聚详情</a>（1b7bc63）。拓扑连线借鉴上游的汇聚、展开和路由设计。以进风温度为例，用户提出将一般门限调至 50°C，画布显示与严重门限 48°C 的冲突，用户可核对差异、撤销或继续验证。</p>
-<p>欢迎页在本仓 0d25ede 与上游 d6cd748 中内容相同，后续本仓精简 Agent 区域并调整插图和蒙层。SMC 原型在本仓 e38b28f 与上游 8251356 中内容相同，上游随后在 870efb0 撤销。两项的初始设计归属均无法仅凭这些记录确定。</p>
-<p>目录徽标统计本仓新增和改造条目，同一页面可有多个章节入口。迁入版本、上游资料和本地草稿可在左侧单独查看，搜索覆盖所有来源。</p>
+<p>charlottezhuang97-jpg 独立设计了 SMC 偏移量联动原型，并基于上游框架完成欢迎页改版。两项成果曾误推至上游，随后撤销。SMC 原型对应本仓 e38b28f、上游 8251356（870efb0 撤销），欢迎页改版对应本仓 0d25ede、上游 d6cd748（09f0b42 撤销）。</p>
+<p>目录徽标统计本仓新增和改造条目，同一页面可有多个章节入口。上游资料和本地草稿可在左侧单独查看，搜索覆盖所有来源。</p>
 </details>
 </section>
 <div id="catalog"></div>
@@ -180,6 +180,7 @@ const groups = [
   ]],
   ['设计方案','设计 Pattern 与关键场景',[
     ['CSR 配置对话与告警门限','csr-ai-workbench/index.html'],
+    ['SMC 偏移量联动原型','public/smc-offset/index.html'],
     ['硬件适配拓扑','csr-ai-workbench/graph-first.html'],
     ['CSR 适配与出包低保真','csr-adaptation-lowfi.html'],
     ['对话、配置画布与变更确认','BMC-探索/csr-ai-workbench/README.md','左侧对话保留任务与决策，右侧画布、配置和检查同步定位对象。确认前预览差异，应用后可撤销并继续验证。'],
@@ -190,10 +191,7 @@ const groups = [
     ['工作台数据结构','docs/现有工作台数据结构.md','本仓梳理原版工程、CSR 文档、管理拓扑和任务状态之间的关系，供原型接入时核对。'],
   ]],
   ['基于上游改造','欢迎页 · 交互与视觉迭代',[
-    ['产品欢迎页','public/welcome.html'],
-  ]],
-  ['同版迁入','SMC · 归属待确认',[
-    ['SMC 偏移量计算','public/smc-offset/index.html'],
+    ['产品欢迎页改版','public/welcome.html'],
   ]],
   ['上游参考','原版工具与场景',[
     ['Studio 项目启动页','public/launch.html'],
@@ -299,8 +297,7 @@ all.append(count)
 nav.querySelector('h2').append(all)
 const included = new Set(['战略层','设计过程','设计方案','基于上游改造'])
 const originNotes = {
-  '基于上游改造':'欢迎页沿用原版框架。本仓后续移除 Agent 工作台、调整流程插图与玻璃蒙层。角色流程版在两仓均有同版记录。',
-  '同版迁入':'本仓发布的独立 SMC 原型与上游曾撤销的文件完全一致。这里只记录迁入与发布，原始设计归属待确认。',
+  '基于上游改造':'charlottezhuang97-jpg 基于原版欢迎页按开发者角色重组流程，新增常用功能侧栏，精简 Agent 工作台并调整流程插图和玻璃蒙层。',
   '上游参考':'Cinnnnnnndy/BMC · 555c7e4 已包含以下文件，本仓沿用。',
   '本机资料':'这些文件尚未提交，当前展示本机版本。'
 }
