@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BMC · 产品战略与客户生态</title>
+<link rel="icon" href="favicon.svg">
+<style>
+:root{color-scheme:dark;--bg:#080d15;--panel:#101926;--line:#283547;--text:#e8edf5;--muted:#9aaac0;--blue:#85adff;--green:#86d6bf;--gold:#e9bc79}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 70% 0,#152947 0,transparent 550px),var(--bg);color:var(--text);font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+header{position:sticky;top:0;z-index:5;background:#080d15ed;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}
+.nav{max-width:1300px;margin:auto;padding:14px 28px;display:flex;align-items:center;gap:24px}.nav strong{font-size:15px;white-space:nowrap}.nav nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}.nav nav a{color:var(--muted)}.nav nav a:hover{color:var(--text)}
+main{max-width:1300px;margin:auto;padding:46px 28px 64px}section{scroll-margin-top:100px;margin-top:54px}
+.eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;color:var(--blue)}h1{font-size:clamp(32px,4vw,48px);line-height:1.18;letter-spacing:-.03em;margin:10px 0 18px}h2{font-size:25px;line-height:1.35;margin:0 0 9px}h3{font-size:17px;margin:0 0 8px}p{margin:0}.muted,.desc{color:var(--muted)}.lead{font-size:16px;color:#bccce2;max-width:850px}.date{font-size:12px;color:var(--muted);margin-top:18px}
+.grid{display:grid;gap:12px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:24px}.metric,.card,.note,.case,.table-wrap{border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.metric{padding:19px;min-height:145px;display:flex;flex-direction:column}.metric strong{font-size:31px;line-height:1.3;letter-spacing:-.04em;margin:6px 0 3px;font-variant-numeric:tabular-nums}.metric small{color:var(--muted);font-size:12px}.metric a{font-size:12px;margin-top:auto;padding-top:9px}.metric .tag{color:var(--green);font-size:11px}.metric.broad .tag{color:var(--gold)}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}.section-head p{max-width:840px}
+.customer-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.card{padding:18px}.card .code{color:var(--blue);font-size:24px;line-height:1.3;font-weight:750;letter-spacing:-.025em}.card h3{margin:5px 0 12px}.card dl{margin:16px 0 0}.card dt{font-size:11px;color:var(--muted);margin-top:12px}.card dd{margin:4px 0 0;font-size:13px}.card p{font-size:13px;color:#bbc9dc}.card .delivery{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:stretch;margin-top:16px}.flow .card{padding:15px 17px}.arrow{color:var(--muted);align-self:center;font-size:22px}.flow strong{display:block;margin-bottom:3px;color:var(--green)}
+.note{margin-top:15px;padding:14px 18px;color:#afbed1;font-size:13px}.note b{color:var(--text)}.subhead{font-size:16px;margin:25px 0 12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px;text-align:left}th,td{padding:13px 18px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;font-weight:600;color:var(--muted);background:#131f2d}tr:last-child td{border-bottom:0}td:first-child{font-weight:650}td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{font-size:12px}td .muted{font-size:12px}
+.cases{grid-template-columns:repeat(3,minmax(0,1fr))}.case{padding:20px}.case p{color:#bac8da;margin:10px 0}.case a{font-size:12px}.case .role{color:var(--green);font-size:12px}.strategy{grid-template-columns:repeat(3,minmax(0,1fr))}.strategy p{font-size:14px}.source-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}.source-list li{padding:12px 15px;border:1px solid var(--line);border-radius:9px;background:#101926}.source-list small{display:block;color:var(--muted);margin-top:3px}
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:40px;color:var(--muted);font-size:12px}
+@media(max-width:1050px){.customer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){main{padding:26px 16px 45px}.nav{padding:12px 16px;gap:10px;flex-wrap:wrap}.nav nav{margin:0;gap:12px;font-size:12px}.customer-grid,.cases,.strategy,.source-list,.flow{grid-template-columns:1fr}.arrow{text-align:center;transform:rotate(90deg)}.metrics{gap:8px}.metric{padding:13px}.metric strong{font-size:26px}.section-head{display:block}}
+</style>
+</head>
+<body>
+<header><div class="nav"><a href="工作地图-CSR协作.html">← 工作地图</a><strong>产品战略</strong><nav aria-label="页面导航"><a href="#customers">客户画像</a><a href="#commercial">商业数据</a><a href="#cases">落地案例</a><a href="#strategy">产品方向</a><a href="#sources">数据来源</a></nav></div></header>
+<main>
+<div class="eyebrow">BMC / 产品战略</div>
+<h1>客户与商业生态</h1>
+<p class="lead">围绕鲲鹏与 openUBMC，理解五类服务对象、合作伙伴的商业路径，以及开源管理软件从硬件适配走向产品交付的规模。</p>
+<p class="date">资料整理与复核于 2026.12.22 · 指标以各公开披露时间为准</p>
+<div class="grid metrics" aria-label="核心商业数据">
+<div class="metric"><span class="tag">openUBMC · 商业落地</span><strong>100+</strong><span>商业项目</span><small>2026.05.23 KADC 披露</small><a href="#s1">来源 [1] ↗</a></div>
+<div class="metric"><span class="tag">openUBMC · 产品转化</span><strong>90+</strong><span>孵化商业发行版</span><small>2026.05.23 KADC 披露</small><a href="#s1">来源 [1] ↗</a></div>
+<div class="metric"><span class="tag">openUBMC · 整机合作</span><strong>13 家</strong><span>已获 openUBMC 支撑的鲲鹏 OEM 伙伴</span><small>2026.09 华为全联接大会</small><a href="#s2">来源 [2] ↗</a></div>
+<div class="metric"><span class="tag">openUBMC · 兼容生态</span><strong>300+</strong><span>已适配硬件部件（款）</span><small>2026.09 华为全联接大会</small><a href="#s2">来源 [2] ↗</a></div>
+</div>
+<section id="customers">
+<div class="section-head"><div><h2>五类客户 / 合作伙伴</h2><p class="desc">按当前业务提供的客户类型定义，结合各自研发模式梳理典型任务、交付物与 BMC Studio 需求。</p></div></div>
+<div class="grid customer-grid">
+<article class="card"><span class="code">OEM</span><h3>整机厂商</h3><p>围绕计算平台开发和销售自有品牌服务器、存储或算力设备。</p><dl><dt>典型任务</dt><dd>整机与板卡适配、机型差异化、量产验证</dd><dt>工具诉求</dt><dd>多机型配置复用、硬件拓扑、CSR 校验、仿真、出包</dd><dt class="delivery">交付物</dt><dd>整机产品及量产 BMC 固件</dd></dl></article>
+<article class="card"><span class="code">KPN</span><h3>鲲鹏模组伙伴</h3><p>基于鲲鹏模组研发自有载板和产品，通过插槽、接口与扩展部件实现差异化设备。</p><dl><dt>典型任务</dt><dd>载板设计、模组与外设接入、行业场景定制</dd><dt>工具诉求</dt><dd>参考设计复用、插槽与连接映射、轻量化适配</dd><dt class="delivery">交付物</dt><dd>边缘计算、工控、安全设备等自有产品</dd></dl></article>
+<article class="card"><span class="code">部件商</span><h3>硬件部件提供商</h3><p>提供网卡、RAID 卡、硬盘、背板、电源及其他可管理硬件。</p><dl><dt>典型任务</dt><dd>实现部件管理接口、健康监控、兼容性验证</dd><dt>工具诉求</dt><dd>标准驱动模板、CSR/DDS 配置、独立调试、适配认证</dd><dt class="delivery">交付物</dt><dd>可复用部件驱动、描述文件与兼容性报告</dd></dl></article>
+<article class="card"><span class="code">芯片商</span><h3>芯片与控制器提供商</h3><p>开发 CPU、xPU、网络控制器、BMC SoC 等芯片与参考方案。</p><dl><dt>典型任务</dt><dd>器件访问、管理接口、驱动及参考设计开发</dd><dt>工具诉求</dt><dd>寄存器与总线调试、器件模型复用、驱动验证</dd><dt class="delivery">交付物</dt><dd>芯片驱动、SDK、参考适配方案</dd></dl></article>
+<article class="card"><span class="code">IBV</span><h3>独立 BMC 固件供应商</h3><p>提供 BMC 软件、固件适配、商业定制及技术支持服务的伙伴。</p><dl><dt>典型任务</dt><dd>跨平台固件开发、版本维护、客户定制与支持</dd><dt>工具诉求</dt><dd>组件裁剪、多版本构建、测试诊断、签名出包</dd><dt class="delivery">交付物</dt><dd>商业固件发行版及维护服务</dd></dl></article>
+</div>
+<div class="flow" aria-label="产业协作关系">
+<div class="card"><strong>芯片商 · 部件商</strong><p>提供芯片、部件及标准化驱动与配置</p></div><span class="arrow" aria-hidden="true">→</span>
+<div class="card"><strong>openUBMC · IBV</strong><p>软件底座、组件集成、固件定制及支持</p></div><span class="arrow" aria-hidden="true">→</span>
+<div class="card"><strong>OEM · KPN</strong><p>整机 / 模组载板集成、验证并销售自有产品，服务行业客户</p></div>
+</div>
+<div class="note">客户分类基于当前业务定义。同一企业可能承担多个产业角色。KPN 的伙伴定义参见 <a href="#s3">[3]</a>，整机与部件开发职责参见 <a href="#s4">[4]</a>，IBV 的商业服务形态参见 <a href="#s5">[5]</a>。</div>
+</section>
+<section id="commercial">
+<div class="section-head"><div><h2>公开商业与生态数据</h2><p class="desc">商业项目、发行版、适配量及伙伴规模具有不同统计口径，分别反映市场落地、产品转化、兼容覆盖与生态潜力。</p></div></div>
+<div class="grid metrics" style="margin-top:0">
+<div class="metric broad"><span class="tag">鲲鹏整体生态</span><strong>7,200+</strong><span>全球生态合作伙伴</span><small>2026.09.17 华为全联接大会</small><a href="#s6">来源 [6] ↗</a></div>
+<div class="metric broad"><span class="tag">鲲鹏整体生态</span><strong>416 万+</strong><span>全球开发者</span><small>2026.09.17 华为全联接大会</small><a href="#s6">来源 [6] ↗</a></div>
+<div class="metric broad"><span class="tag">KPN · 模组生态</span><strong>40+</strong><span>KPN 合作伙伴</span><small>2025 年案例集披露 · 历史口径</small><a href="#s7">来源 [7] ↗</a></div>
+<div class="metric broad"><span class="tag">KPN · 产品生态</span><strong>60+</strong><span>基于鲲鹏模组开发的产品</span><small>2025 年案例集披露 · 历史口径</small><a href="#s7">来源 [7] ↗</a></div>
+</div>
+<h3 class="subhead">商业化、生态及伙伴政策指标</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>指标</th><th>公开值</th><th>统计时间 / 口径</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>openUBMC 商业项目 / 商业发行版</td><td>100+ / 90+</td><td>2026.05.23 KADC，社区披露的落地项目与孵化发行版</td><td><a href="#s1">[1] KADC 技术分论坛</a></td></tr>
+<tr><td>openUBMC 支撑鲲鹏 OEM / 服务器产品</td><td>13 家 / 300+ 款</td><td>2026.09 大会披露此前已支撑的 OEM 伙伴与服务器产品范围</td><td><a href="#s2">[2] 全联接大会</a></td></tr>
+<tr><td>整机新品联合发布</td><td>12 家</td><td>2026.09，基于鲲鹏 920 新型号与 950 的新品发布伙伴，所有该批新品采用 openUBMC 带外管理</td><td><a href="#s2">[2] 全联接大会</a></td></tr>
+<tr><td>硬件部件适配 / 接口规范共建</td><td>300+ 款 / 20+ 家</td><td>2026.09，openUBMC 兼容生态与标准共建企业</td><td><a href="#s2">[2] 全联接大会</a></td></tr>
+<tr><td>社区累计下载量</td><td>22 万+</td><td>截至 2026.11.30；2026.09.30 为 18 万+</td><td><a href="#s15">[15] 11 月运作报告</a>、<a href="#s8">[8]</a></td></tr>
+<tr><td>社区开发者 / SIG</td><td>1,177+ / 15</td><td>截至 2026.11.30；2026.09.30 开发者超 1,000 人</td><td><a href="#s15">[15] 11 月运作报告</a>、<a href="#s8">[8]</a></td></tr>
+<tr><td>加入社区单位</td><td>40+ 家</td><td>截至 2026.11.30；2026.09.30 为 40+ 家，2026.05 KADC 披露成员单位 36 家</td><td><a href="#s15">[15] 11 月运作报告</a>、<a href="#s8">[8]</a>、<a href="#s1">[1]</a></td></tr>
+<tr><td>鲲鹏已适配解决方案</td><td>18,100+</td><td>《华为技术》2025 年第3期披露，原文为解决方案适配量</td><td><a href="#s9">[9] 华为技术</a></td></tr>
+<tr><td>鲲鹏整机伙伴 / 机型</td><td>13 家 / 200+ 款</td><td>《华为技术》2025 年第3期披露，鲲鹏整体整机生态，伙伴发货占比超 95%</td><td><a href="#s9">[9] 华为技术</a></td></tr>
+<tr><td>鲲鹏+xPU 推理产品</td><td>7 家 OEM / 20+ 家 KPN</td><td>2025.05.23 发布，10 余款推理服务器、20 余款边缘推理一体机或工作站</td><td><a href="#s10">[10] 鲲鹏社区</a></td></tr>
+<tr><td>2026 鲲鹏生态样机支持计划</td><td>1,500+ 台</td><td>2026 年伙伴政策，计划支持规模</td><td><a href="#s11">[11] 华为企业业务</a></td></tr>
+</tbody></table></div>
+<div class="note"><b>复核记录（2026.12.22）</b><br>主要商业数字与官方披露一致。KADC 项目及发行版为 2026 年 5 月历史数据；11 月月报（12 月 16 日发布）披露累计下载超过 22 万、开发者超过 1,177 名、加入社区单位超过 40 家；补录 9 月大会披露的 OEM 伙伴及服务器产品覆盖量。鲲鹏 KPN 的 40+ 为 2025 年案例集所述下限；另有 2025 年媒体报道引用华为媒体沙龙称 2024 年底已超过 60 家 KPN，双方统计覆盖范围未说明，现有资料无法据此确认当前精确伙伴数量或趋势。<a href="#s14">[14]</a><br>部分官网页面的完整正文在本次复核中无法直接提取，已通过其官方网页搜索索引复核，并在来源列表标注。所有数字均为公开披露值，实际经营数据仍需内部核验。</div>
+<div class="note"><b>口径说明：</b>鲲鹏全生态指标覆盖更广的软硬件伙伴；openUBMC 下载次数、项目及版本数量各自独立统计。当前检索资料未披露 openUBMC 累计实际装机量、出货量、营收、五类客户数量或收入占比、BMC Studio 使用转化率。</div>
+</section>
+<section id="cases">
+<div class="section-head"><div><h2>公开合作与落地案例</h2><p class="desc">基于公开社区发布与企业资料呈现产业链的实际合作路径。客户合同关系及内部项目状态待内部确认。</p></div></div>
+<div class="grid cases">
+<article class="case"><span class="role">IBV → OEM / KPN</span><h3>昆仑太科 · 昆仑 BMC-U</h3><p>基于 openUBMC 社区版形成商业固件，在功能、外设兼容、产品定制及文档等层面增强，企业披露已在多个鲲鹏及 KPN 伙伴产品中应用。</p><a href="#s5">商业发行版信息 [5] ↗</a> · <a href="#s12">企业发布 [12] ↗</a></article>
+<article class="case"><span class="role">OEM × 部件商 / 芯片商</span><h3>长江计算 × 沐创</h3><p>通过南向部件规范和驱动框架开展部件兼容适配，面向整机产品复用标准化驱动与硬件描述，降低重复适配成本。</p><a href="#s13">社区应用案例 [13] ↗</a></article>
+<article class="case"><span class="role">OEM · 行业算力</span><h3>南网妙算系列服务器</h3><p>基于 openUBMC 生态探索高能效服务器，利用智能温控策略改进散热管理，体现行业场景差异化管理能力。</p><a href="#s1">KADC 实践分享 [1] ↗</a></article>
+</div>
+</section>
+<section id="strategy">
+<div class="section-head"><div><h2>对 BMC Studio 的产品方向</h2><p class="desc">根据客户工作方式和公开商业数据提炼的产品假设，需结合内部客户反馈与业务目标验证。</p></div></div>
+<div class="grid strategy">
+<article class="card"><h3>降低整机与模组产品上市成本</h3><p>面向 OEM、KPN 提供从硬件配置、连接映射、板卡复用、自动校验到出包交付的统一开发流程。</p></article>
+<article class="card"><h3>提升南向部件接入的可复用性</h3><p>面向部件商与芯片商沉淀器件模型、驱动开发、标准接口、仿真验证和贡献发布能力。</p></article>
+<article class="card"><h3>支撑固件商业发行与持续服务</h3><p>面向 IBV 提供多客户定制、固件版本管理、自动构建验证与故障诊断支持。</p></article>
+</div>
+<h3 class="subhead">内部经营数据待补充</h3>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>待补指标</th><th>用途</th></tr></thead><tbody>
+<tr><td>客户结构</td><td>五类客户数、活跃客户数、细分行业、重点伙伴</td><td>识别服务规模与客户构成</td></tr>
+<tr><td>商业规模</td><td>签约与落地项目、固件装机台数、出货量、收入</td><td>评估商业转化及业务贡献</td></tr>
+<tr><td>产品效率</td><td>适配周期、配置复用率、首次出包成功率、故障定位时长</td><td>衡量 BMC Studio 给客户带来的实际价值</td></tr>
+<tr><td>生态活跃</td><td>工具月活、跨伙伴复用部件数、驱动贡献数</td><td>衡量开发者使用和生态协同</td></tr>
+</tbody></table></div>
+</section>
+<section id="sources"><h2>公开资料来源</h2><p class="desc" style="margin-bottom:16px">点击可查看原始披露，整理日期 2026.12.22。</p>
+<ol class="source-list">
+<li id="s1"><a href="https://www.openubmc.cn/zh/news/2026KADC-techforum" target="_blank" rel="noopener noreferrer">[1] KADC 2026 openUBMC 技术分论坛</a><small>openUBMC 社区 · 2026.05.23 论坛 / 05.26 报道 · 原文已核对</small></li>
+<li id="s2"><a href="https://www.openubmc.cn/zh/news/HUAWEI-CONNECT-2026" target="_blank" rel="noopener noreferrer">[2] 华为全联接大会 2026 openUBMC 展示</a><small>openUBMC 社区 · 2026.09 大会 · 官方网页索引已核对</small></li>
+<li id="s3"><a href="https://www.hikunpeng.com/ecosystem" target="_blank" rel="noopener noreferrer">[3] 鲲鹏生态伙伴网络</a><small>鲲鹏社区 · OEM 与 KPN 定义</small></li>
+<li id="s4"><a href="https://www.openubmc.cn/docs/zh/latest/getting_started/document_intro.html" target="_blank" rel="noopener noreferrer">[4] openUBMC 文档导读</a><small>openUBMC 文档中心 · 开发者角色与任务</small></li>
+<li id="s5"><a href="https://www.openubmc.cn/zh/download/business-releases" target="_blank" rel="noopener noreferrer">[5] openUBMC 商业发行版</a><small>openUBMC 下载中心</small></li>
+<li id="s6"><a href="https://www.huawei.com/cn/news/2026/9/hc-wang-keynote" target="_blank" rel="noopener noreferrer">[6] 智启新未来，打造智能世界的硅基黑土地</a><small>华为 · 2026.09.17 全联接大会 · 原文已核对</small></li>
+<li id="s7"><a href="https://public-download.obs.cn-east-2.myhuaweicloud.com/kunpeng/KPN/2025%20%E9%B2%B2%E9%B9%8FKPN%E4%BC%99%E4%BC%B4%E4%BC%98%E7%A7%80%E5%AE%9E%E8%B7%B5%E6%A1%88%E4%BE%8B%E9%9B%86.pdf#page=2" target="_blank" rel="noopener noreferrer">[7] 鲲鹏 KPN 优秀实践案例集</a><small>华为 · 2025 年案例集卷首语（PDF 原文已核对）</small></li>
+<li id="s8"><a href="https://www.openubmc.cn/zh/news/community-operation-report9" target="_blank" rel="noopener noreferrer">[8] openUBMC 社区 2026 年 9 月运作报告</a><small>openUBMC 社区 · 截至 2026.09.30 · 官方网页索引已核对</small></li>
+<li id="s9"><a href="https://www.huawei.com/cn/publications/huaweitech/202503" target="_blank" rel="noopener noreferrer">[9] 华为技术 HuaweiTech 总第100期</a><small>华为 · 2025 年第3期 · 原文已核对</small></li>
+<li id="s10"><a href="https://www.hikunpeng.com/activities/dynamic-news/509?pageSize=10%26pageNo%3D1%26domainCode%3D%26id%3D509%26lang%3Dzh" target="_blank" rel="noopener noreferrer">[10] 鲲鹏+xPU 解决方案正式发布</a><small>鲲鹏社区 · 2025.05.24 报道 · 原文已核对</small></li>
+<li id="s11"><a href="https://e.huawei.com/cn/blogs/2026/branding/speech-xuchao" target="_blank" rel="noopener noreferrer">[11] 携手同行，共赢数智时代</a><small>华为企业业务 · 2026 年伙伴政策 · 原文已核对</small></li>
+<li id="s12"><a href="https://www.kunluntech.com.cn/newsinfo/10840636.html" target="_blank" rel="noopener noreferrer">[12] 昆仑太科发布 openUBMC 商业发行版</a><small>昆仑太科 · 商业固件应用 · 企业网页索引已核对</small></li>
+<li id="s13"><a href="https://www.openubmc.cn/zh/usercase/building-sourthbound-hardware-compatible-ecosystem" target="_blank" rel="noopener noreferrer">[13] 基于 openUBMC 南向部件规范共建硬件兼容生态</a><small>openUBMC 社区 · 2026.05.28 · 原文已核对</small></li>
+<li id="s14"><a href="https://i.ifeng.com/c/8gCA2pIxURe" target="_blank" rel="noopener noreferrer">[14] 华为计算产业2024年进展显著</a><small>C114 / 凤凰网 · 2025.01 媒体沙龙报道 · KPN 不同披露口径补充</small></li>
+<li id="s15"><a href="https://hwcomputing.csdn.net/6b22067240858c2d88227158.html" target="_blank" rel="noopener noreferrer">[15] openUBMC 社区 2026 年 11 月运作报告</a><small>openUBMC 账号 · 鲲鹏昇腾开发者社区 · 2026.12.16 发布 · 原文已核对</small></li>
+</ol></section>
+<footer>产品战略资料 · 后续可按季度更新公开披露与内部经营数据</footer>
+</main>
+</body>
+</html>

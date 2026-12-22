@@ -9,6 +9,10 @@
 
 基于 [openUBMC 板卡适配指南](https://www.openubmc.cn/docs/zh/development/tool_guide/board_integration_guide.html) 设计。
 
+## 产品战略
+
+- [客户与商业生态](BMC-探索/产品战略-客户与商业生态.html) — 五类客户、鲲鹏与 openUBMC 商业数据、公开合作案例及产品方向。
+
 ## Web 工具（推荐）
 
 独立 Web 应用，在浏览器中直接使用：
