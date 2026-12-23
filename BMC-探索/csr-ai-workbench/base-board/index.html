@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设计组件画布 · 硬件适配</title>
+<link rel="stylesheet" href="board.css">
+<style>
+body{background:white;color:#222935;font-size:14px}
+header,footer,.actions,.bar,nav a{display:flex;align-items:center;gap:12px}
+header{height:68px;padding:0 22px;border-bottom:1px solid #e8ebf2}
+header b{font-size:17px}header span,small{color:#747f95}a{color:inherit;text-decoration:none}
+header a:last-child{margin-left:auto;color:#345ced}
+main{display:grid;grid-template-columns:210px 1fr;height:calc(100dvh - 68px)}
+nav{overflow:auto;padding:14px;border-right:1px solid #e8ebf2}
+.catalog-section{padding:0 0 5px}
+.catalog-section+.catalog-section{margin-top:21px;padding-top:16px;border-top:1px solid #dce3ef}
+.catalog-section h2{margin:0 0 14px;padding:6px 10px;color:inherit;font-size:14px;font-weight:700}
+.catalog-section h3{margin:12px 10px 5px;font-size:12px;font-weight:500;color:#657188}
+.catalog-section a svg{flex:none}
+nav a{border-radius:9px;padding:10px;font-weight:500}
+nav a:hover,button:hover{background:#f1f4fb}
+nav a[aria-current=true]{background:#eaf0ff;color:#244fee}
+article{min-width:0;display:flex;flex-direction:column}
+.bar,footer{padding:18px 24px;flex-wrap:wrap}
+.bar strong{font-size:18px}
+.actions{margin-left:auto;gap:6px}
+button{border:1px solid #e2e6f0;font:inherit;border-radius:20px;background:white;color:inherit;padding:8px 16px}
+#copy{color:white;background:#315bf5;border-color:transparent}
+#stage{flex:1;position:relative;overflow:auto;background-color:#edf0f6;background-image:linear-gradient(#8896af14 1px,transparent 1px),linear-gradient(90deg,#8896af14 1px,transparent 1px);background-size:24px 24px}
+#preview{position:absolute;inset:0;display:grid;place-items:center}
+#preview>svg{overflow:visible}
+code{padding:10px 14px;background:#f4f6fa;border-radius:8px;font-size:13px;color:#32466b;overflow:auto}
+footer{border-top:1px solid #e8ebf2}
+footer small{width:100%;line-height:1.6}
+#notice{color:#235d45}
+@media(max-width:850px){main{grid-template-columns:155px 1fr}nav{padding:7px}nav a{gap:5px;font-size:13px}.bar,footer{padding:10px}.actions{gap:4px}button{padding:7px 10px}header{font-size:12px;gap:7px;padding:0 10px}}
+@media(max-width:570px){main{display:flex;flex-direction:column}nav{display:flex;flex-shrink:0;white-space:nowrap}nav{gap:14px;border-right:0;border-bottom:1px solid #e8ebf2}
+.catalog-section,.catalog-section+.catalog-section{display:flex;flex:none;align-items:center;padding:0;margin:0;border-top:0}
+.catalog-section+.catalog-section{border-left:1px solid #dce3ef;padding-left:14px}
+.catalog-section h2{margin:0 4px 0 0}
+.catalog-section h3{display:none}
+header span{display:none}article{flex:1}#stage{min-height:240px}}
+#commands:not(:empty){display:flex;flex-wrap:wrap;gap:5px;padding:0 20px 14px}
+#commands button{font-size:13px;padding:5px 11px;border-color:transparent;background:#f4f6fa}
+#scope:not(:empty){padding:0 24px 10px}#commands button:hover,#commands button[aria-pressed=true]{background:#eaf0ff;color:#2454dd}
+#preview [data-command]{cursor:pointer}
+#preview [data-command]:hover>rect:first-of-type{fill:#476aff18}
+</style>
+<body>
+<header><a href="../../设计中心.html">‹ 设计中心</a><span>/　设计方案　/</span><b>设计组件画布</b><a href="reference.html">查看整图 ↗</a></header>
+<main><nav aria-label="组件目录"></nav><article>
+<div class="bar"><strong id="name"></strong><small id="size"></small><div class="actions"><button id="out" aria-label="缩小">−</button><button id="fit">适应</button><button id="plus" aria-label="放大">＋</button></div></div>
+<small id="scope"></small><div id="commands"></div><div id="stage"><div id="preview"></div></div>
+<footer><code></code><div class="actions"><button id="save">导出 SVG</button><button id="copy">复制调用</button></div>
+<small>引入 board.css、icons.js 和 components.js，调用 BoardKit 方法即可得到 SVG 片段。<span id="notice" role="status"></span></small></footer>
+</article></main>
+<script src="icons.js"></script><script src="components.js?v=25"></script><script src="catalog.js?v=27"></script>
+</body></html>

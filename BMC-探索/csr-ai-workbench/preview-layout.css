@@ -1,0 +1,12 @@
+/* Each navigation level occupies its own track; no overlay on history. */
+#wm[data-active-view="configuration"] .shell[data-sidebar="collapsed"]{grid-template-columns:58px minmax(0,1fr)!important}
+#wm[data-active-view="configuration"] .shell[data-sidebar="expanded"]{grid-template-columns:180px minmax(0,1fr)!important}
+#wm .shell>.side{width:100%!important;min-width:0;max-width:100%;position:relative;overflow:hidden}
+#wm .shell[data-sidebar="collapsed"] .side .nav-label{display:none!important}
+#wm .shell[data-sidebar="collapsed"] .side{padding-inline:6px!important;align-items:center!important}
+#wm .shell[data-sidebar="collapsed"] .side .rail-button{width:44px!important;padding:0!important;justify-content:center!important}
+#wm .configuration-layout{min-width:0;grid-template-columns:216px minmax(0,1fr)!important}
+#wm .conversation-sidebar{min-width:0;width:auto;position:relative;z-index:0}
+#wm .conversation-workspace{min-width:0;position:relative;z-index:0}
+#wm .configuration-layout.conversations-collapsed{grid-template-columns:minmax(0,1fr)!important}
+@media(max-width:1000px){#wm .configuration-layout{grid-template-columns:200px minmax(0,1fr)!important}}

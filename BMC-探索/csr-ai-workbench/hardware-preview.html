@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BMC · CSR 硬件适配拓扑</title>
+  <link rel="stylesheet" href="hardware-canvas.css?v=20261214-openubmc">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=20261210-bmc">
+<link rel="stylesheet" href="hardware-preview.css?v=kit33"><link rel="stylesheet" href="ide-kit.css?v=32"></head>
+<body>
+  <div class="studio-shell">
+    <section class="canvas-shell" aria-label="硬件拓扑画布">
+      <!-- Top-left floating brand & breadcrumbs -->
+      <header class="floating-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>板卡适配</strong>
+          <span>本地效果预览</span>
+        </div>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="板卡层级导航"></nav>
+        <a class="back-map" href="../工作地图-CSR协作.html" title="返回工作地图">工作地图 ↗</a>
+      </header>
+
+      <!-- Top-right floating status pills -->
+      <div class="floating-status">
+        <div class="status-pill" id="version">基线 · R0</div>
+        <div class="scope-pill" id="scope"></div>
+      </div>
+
+      <!-- Bus family legend bar (openUBMC Studio official bus colors) -->
+      <div class="floating-legend" aria-label="总线图例">
+        <span class="legend-item"><i class="dot dot-i2c"></i>I²C</span>
+        <span class="legend-item"><i class="dot dot-hisport"></i>HiSport</span>
+        <span class="legend-item"><i class="dot dot-jtag"></i>JTAG</span>
+        <span class="legend-item"><i class="dot dot-smbus"></i>LocalBus / SMBus</span>
+        <span class="legend-item"><i class="dot dot-inter"></i>板间连线</span>
+        <span class="legend-sep" aria-hidden="true"></span>
+        <span class="legend-bundle" id="bundle-summary" role="status" aria-live="polite"></span>
+      </div>
+
+      <!-- Main Drafting Grid Viewport -->
+      <svg id="kit-hardware" viewBox="0 0 178 44" aria-label="硬件适配动作"></svg>
+      <div class="kit-dock" aria-label="画布专属动作">
+        <svg id="kit-tools" viewBox="0 0 730 70"></svg>
+        <svg id="kit-scale" viewBox="0 0 189 70"></svg>
+      </div>
+      <section id="kit-menu" popover></section>
+      <div class="draft-actions">
+        <button id="add-board" type="button" popovertarget="board-panel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>添加板卡<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button id="suggest-link" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17h4a2 2 0 0 0 2-2V9a2 2 0 0 1 2-2h2M7 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>建议连线</button>
+        <span id="draft-note" role="status"></span>
+      </div>
+      <section id="board-panel" popover aria-label="添加板卡">
+        <button class="dialog-close" popovertarget="board-panel" popovertargetaction="hide" aria-label="关闭">×</button>
+        <h2>选择板卡版本</h2>
+        <div id="board-list"></div>
+      </section>
+      <div id="viewport">
+        <svg id="graph" role="img" aria-label="CSR 硬件管理拓扑"></svg>
+      </div>
+
+      <!-- Bottom-center floating dock (openUBMC Studio style) -->
+      <footer class="floating-dock">
+        <div class="dock-group" role="group" aria-label="视图切换">
+          <button id="whole" class="dock-btn" title="整机板间管理连接">全量拓扑</button>
+          <button id="inside" class="dock-btn" title="展开当前板卡管理拓扑">板内拓扑</button>
+        </div>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <div class="dock-group" role="group" aria-label="总线汇聚控制">
+          <button id="collapse-buses" class="dock-btn" title="汇聚同类总线">汇聚总线</button>
+          <button id="expand-buses" class="dock-btn" title="展开全部总线">展开全部</button>
+        </div>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <label class="dock-select" title="切换拓扑连线路由样式">
+          <span>连线</span>
+          <select id="routing" aria-label="连线样式">
+            <option value="bend">圆角正交</option>
+            <option value="curve">平滑曲线</option>
+          </select>
+        </label>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button id="theme-toggle" class="dock-btn" title="切换浅色 / 深色主题">深色</button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <div class="dock-group dock-zoom" role="group" aria-label="缩放控制">
+          <button id="zoomout" class="dock-icon" aria-label="缩小" title="缩小">−</button>
+          <span id="zoom" class="dock-zoom-val">100%</span>
+          <button id="zoomin" class="dock-icon" aria-label="放大" title="放大">+</button>
+          <button id="fit" class="dock-icon" aria-label="适应画布" title="适应画布">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/>
+            </svg>
+          </button>
+        </div>
+      </footer>
+
+      <div class="floating-hint" id="hint">点击总线、器件或连接器高亮完整链路 · 滚轮缩放 · 拖拽平移</div>
+    </section>
+
+    <!-- Right floating inspector cards -->
+    <aside class="inspector-column" aria-label="器件配置与助手">
+      <div class="studio-card inspector-head-card">
+        <header class="card-header">
+          <strong>器件配置与拓扑详情</strong>
+          <button id="close-details" aria-label="关闭详情">×</button>
+        </header>
+        <section id="edge-inspector" hidden aria-label="连线与总线汇聚详情"></section>
+        <section id="selection"></section>
+        <section id="candidates" hidden></section>
+      </div>
+
+      <div class="studio-card inspector-props-card">
+        <section id="properties"></section>
+        <section id="proposal" hidden></section>
+      </div>
+
+      <div class="studio-card inspector-chat-card">
+        <section class="discussion">
+          <h3>围绕当前对象讨论</h3>
+          <div id="messages">
+            <p class="muted">选择板卡、总线、器件或连接器，查看它在源文件中的挂载关系。</p>
+          </div>
+          <form id="ask">
+            <textarea id="question" aria-label="关于选中对象的提问" placeholder="例如：解释这个器件挂在哪条总线上"></textarea>
+            <button class="primary" type="submit">分析当前对象</button>
+          </form>
+          <small>按 CSR 字段生成本地解释；未调用模型或设备接口。</small>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script src="base-board/icons.js?v=32"></script><script src="base-board/components.js?v=32"></script><script src="hardware-case-data.js"></script>
+  <script src="hardware-bundles.js"></script>
+  <script src="hardware-preview.js?v=kit33"></script>
+</body>
+</html>

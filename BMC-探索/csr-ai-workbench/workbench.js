@@ -10,9 +10,10 @@
   const entryId=entryParams.get('entry')||'';
   const storageKey=embedded&&entryId?'openubmc-csr-workbench-entry-'+entryId:embedded?'openubmc-csr-workbench-embedded-v2':'openubmc-csr-workbench-demo-v1';
   const baseline = data.objects.ThresholdSensor_InletTemp;
+  const hardwarePreview = Boolean($('.hardware-preview-frame'));
   const definitions = [
     {id:'read', type:'上下文读取', title:'读取当前 CSR 与选中对象', icon:'file', target:'sensor', detail:'读取硬件与软件文件，识别当前对象及原始门限。'},
-    {id:'locate', type:'对象定位', title:'定位芯片与采集来源', icon:'locate', target:'chip', detail:'Anchor → I2c_8 → Lm75_InletTemp；Scanner.Chip 引用此芯片。'},
+    {id:'locate', type:hardwarePreview?'采集链路':'对象定位', title:'定位芯片与采集来源', icon:'locate', target:'chip', detail:'Anchor → I2c_8 → Lm75_InletTemp；Scanner.Chip 引用此芯片。'},
     {id:'refs', type:'引用分析', title:'追踪关联告警与依赖', icon:'link', target:'minor', detail:'两个告警事件的 Condition 分别引用传感器的 UpperNoncritical 与 UpperCritical。'},
     {id:'rule', type:'约束检查', title:'检查两级告警门限', icon:'alert', target:'sensor', detail:'本原型采用“一般告警门限 < 严重告警门限”的局部规则。'},
     {id:'preview', type:'变更生成', title:'生成字段级变更预览', icon:'edit', target:'sensor', detail:'保留事件 Condition 引用，只调整当前传感器上的门限字段。'},
@@ -69,7 +70,7 @@
     let copy='已选中 <strong>Inlet Temp</strong>。我会先读取配置和关联关系，发现约束冲突时请你选择，再展示具体修改。';
     if(state.stage>=1) copy=`当前一般门限 <strong>${state.values.minor}°C</strong>，严重门限 <strong>${state.values.major}°C</strong>。读取来自 <span class="text-code">Scanner_Lm75_Inlet</span>，采集周期 1000 ms。`;
     if(state.phase==='decision')copy=`一般告警候选值 <strong>${state.requested}°C</strong> 高于或等于当前严重门限 <strong>${state.values.major}°C</strong>。我已保留原配置，请先确认两级门限的取舍。`;
-    if(state.phase==='preview')copy='方案已生成，右侧以候选值标明待应用字段。确认前，当前工作副本仍保持原值。';
+    if(state.phase==='preview')copy=hardwarePreview?'方案已生成。可在下方查看字段差异，确认后再应用。':'方案已生成，右侧以候选值标明待应用字段。确认前，当前工作副本仍保持原值。';
     if(state.phase==='review')copy=`工作副本的门限已更新为 <strong>${state.values.minor}/${state.values.major}°C</strong>。局部配置核对已完成，设备行为和正式门限规格仍待验证。`;
     if(state.phase==='validation_setup')copy='配置已完成局部核对。可以离线演示告警触发与恢复，也可以记录设备验证计划后继续交付。';
     if(state.phase==='simulation_review')copy='当前门限的 5 组离线输入已计算。右侧展示告警触发和恢复的过程，接下来可审阅并生成评审包。';
@@ -93,7 +94,7 @@
       if(t.id==='refs'&&status==='done')detail+=' <div class="text-code">Condition = &lt;=/ThresholdSensor_InletTemp.UpperNoncritical</div>';
       if(t.id==='rule'&&conflict)detail+=`<div class="task-recovered">候选：${state.requested} &lt; ${state.values.major} 不成立；未应用修改。</div>`;
       if(t.id==='validate'&&status==='done')detail+='<div>目标对象可解析 21 / 21；运行时属性和值未验证。</div>';
-      return `<details class="task ${running?'is-running':''}" data-task="${t.id}" ${open.has(t.id)||running?'open':''}><summary><span class="task-symbol">${running?'<span class="spinner"></span>':icon(t.icon)}</span><span class="task-title"><strong>${t.title}</strong><small>${t.type}</small></span><span class="task-state ${running?'running':conflict?'conflict':status==='done'?'done':''}">${label}</span></summary><div class="task-body">${detail}<br><button class="btn btn-ghost btn-sm" data-action="locate" data-target="${t.target}">${icon('locate')}定位相关对象</button></div></details>`;
+      return `<details class="task ${running?'is-running':''}" data-task="${t.id}" ${open.has(t.id)||running?'open':''}><summary><span class="task-symbol">${running?'<span class="spinner"></span>':icon(t.icon)}</span><span class="task-title"><strong>${t.title}</strong><small>${t.type}</small></span><span class="task-state ${running?'running':conflict?'conflict':status==='done'?'done':''}">${label}</span></summary><div class="task-body">${detail}<br><button class="btn btn-ghost btn-sm" data-action="locate" data-target="${t.target}">${icon('locate')}${hardwarePreview?'在画布查看采集芯片':'定位相关对象'}</button></div></details>`;
     }).join('');
   }
   function renderDecisions() {
@@ -142,7 +143,17 @@
     const info={sensor:`Reading = <=/Scanner_Lm75_Inlet.Value；一般/严重门限 ${state.values.minor}/${state.values.major}°C。`,chip:'挂载于 I2c_8；Address 原值为 144。本次不修改芯片地址或物理路径。',scanner:'Chip = #/Lm75_InletTemp；Period = 1000 ms。采集结果也被散热需求和其他温度逻辑引用。',minor:'Condition = <=/ThresholdSensor_InletTemp.UpperNoncritical。保留引用，不重复写入固定门限。',major:'Condition = <=/ThresholdSensor_InletTemp.UpperCritical。软件 @Default.Condition 仍为 48，回退行为待核对。'};
     $('#object-inspector').innerHTML=`<div class="inspector-copy"><h3>${esc(name)}</h3><p>${esc(info[id])}</p></div><div class="inspector-actions"><button class="btn btn-ghost btn-sm" data-action="source">${icon('file')}查看源字段</button></div>`;
   }
+  let kitContext=null;
   function renderSource() {
+    if(hardwarePreview){
+      const linked=kitContext?.source;
+      $('#source-view .source-file span').textContent=kitContext?.file||'14100513_920s.sr';
+      $('#source-view .source-footnote').hidden=!!linked;
+      if(linked){
+        $('#source-code').textContent=JSON.stringify(linked,null,2);
+        return;
+      }
+    }
     const hw={...data.objects.ThresholdSensor_InletTemp,UpperNoncritical:state.values.minor,UpperCritical:state.values.major};
     const snippet={Unit:data.unit,Objects:{ThresholdSensor_InletTemp:hw,Scanner_Lm75_Inlet:data.objects.Scanner_Lm75_Inlet,Event_InletTempUpperMinor:data.objects.Event_InletTempUpperMinor,Event_InletTempUpperMajor:data.objects.Event_InletTempUpperMajor}};
     // This view labels merged fields; exporting uses the exact hardware source text.
@@ -185,6 +196,13 @@
   }
   function render(scroll=false) {
     renderMessages();renderTasks();renderDecisions();renderResult();renderGraph();renderSource();renderChanges();completion?.renderView();renderChrome();persist();notifyHost();
+    if (hardwarePreview) {
+      const {phase,activeTask,values,requested,proposal,report,revision,general,view}=state;
+      window.dispatchEvent(new CustomEvent('csr-progress',{detail:{
+        phase,activeTask,values,requested,proposal,revision,general,view,
+        report:report?.revision===revision ? report : null
+      }}));
+    }
     requestAnimationFrame(()=>{fit();if(scroll)$('#chat-scroll').scrollTop=$('#chat-scroll').scrollHeight;});
   }
   function stripJsonc(src) {
@@ -226,8 +244,15 @@
     else if(ids.includes('preview')||ids.includes('rule'))state.phase='preview';
     render(true);
   }
+  $('#composer').addEventListener('kit-context',e=>{kitContext=e.detail;if(state.view==='source')renderSource();});
   function start(text=defaultRequest) {
     if(state.phase==='running')return;
+    if(kitContext && /挂载|地址|连接关系|上游|下游/.test(text) && !/门限|告警/.test(text)){
+      const {id,file,parent,address,attached}=kitContext;
+      state.messages.push(text);state.request=text;state.general=true;
+      state.generalReply=[id,parent&&'挂载于 '+parent,address!=null&&'电路地址 '+address,attached.length&&'下游对象 '+attached.join('、'),'来源 '+file].filter(Boolean).join(' · ');
+      $('#request').value='';render(true);return;
+    }
     const m=text.match(/(-?\d+(?:\.\d+)?)\s*(?:°\s*C|℃|C)/i)||text.match(/(?:改成|改为|调到|改到)[^\d-]*(-?\d+(?:\.\d+)?)/);
     if(!m||!Number.isFinite(Number(m[1]))){state.messages.push(text);state.request=text;state.general=true;state.generalReply='已记录你的问题：'+text+'。你可以继续补充板卡、硬件版本和要检查的对象；如果要调整门限，请给出目标数值，我会展示修改预览和关联影响。';$('#request').value='';$('#request').placeholder='继续提问或补充上下文……';render(true);return;}
     state.general=false;state.generalReply=null;
@@ -260,9 +285,9 @@
     if(action==='start'){start($('#request').value.trim()||defaultRequest);return;}
     if(action==='pause'){generation++;clearInterval(elapsedTimer);if(state.activeTask)state.tasks[state.activeTask]='queued';state.phase='paused';render(true);return;}
     if(action==='resume'){resume();return;}
-    if(action==='apply'){runTasks(['apply','validate']);return;}
+    if(action==='apply'){if(hardwarePreview)state.view='graph';runTasks(['apply','validate']);return;}
     if(action==='undo'){undo();return;}
-    if(action==='edit-choice'){state.phase='decision';state.proposal=null;render(true);return;}
+    if(action==='edit-choice'){if(hardwarePreview)state.view='graph';state.phase='decision';state.proposal=null;render(true);return;}
     if(action==='locate'||action==='select-node'){state.target=button.dataset.target||'sensor';state.view='graph';render();return;}
     if(action==='source'){state.view='source';render();return;}
     if(action==='view-changes'){state.view='changes';render();return;}
