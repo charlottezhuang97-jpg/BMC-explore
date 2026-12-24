@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设计约束与已知问题 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>已知约束 — openUBMC Studio 业务规则与技术边界</h1>
+<blockquote>
+<p>本文档记录系统中所有不能违反的业务规则和技术约束。<br>这些规则来自硬件架构现实，不是软件设计选择，不能被&quot;优化掉&quot;。<br>使用方式：每次修改连线关系或数据模型时，先对照本文档检查合规性。</p>
+</blockquote>
+<hr>
+<h2>一、硬件拓扑约束（不可违反的物理事实）</h2>
+<h3>约束 H-01：PSR → IEU 不直连</h3>
+<p><strong>规则</strong>：PSR（BMC 主控板）与 IEU（PCIe Riser 扩展卡）之间<strong>没有</strong>直接 I²C 管理连接。</p>
+<p><strong>实际路径</strong>：<code>PSR → BCU（通过 I²C 管理总线）→ BCU Hisport → IEU（通过 I²C 侧带）</code></p>
+<p><strong>影响</strong>：</p>
+<ul>
+<li><code>BOARD_CONNECTIONS</code> 数组中<strong>不包含</strong> <code>{ fromType: &#39;PSR&#39;, toType: &#39;IEU&#39; }</code> 这条记录</li>
+<li>可视化中 PSR 与 IEU 之间没有连线（即便在空间布局上它们看起来相邻）</li>
+<li>如需查询 IEU 的管理路径，答案是&quot;通过 BCU Hisport 侧带转发&quot;</li>
+</ul>
+<p><strong>错误示例</strong>：直接在 <code>BOARD_CONNECTIONS</code> 中加 <code>PSR→IEU</code> 的 I²C 连线 = 错误</p>
+<hr>
+<h3>约束 H-02：Hisport 是双信号物理接口</h3>
+<p><strong>规则</strong>：BCU 与 IEU 之间的 Hisport 物理线缆<strong>同时承载</strong>两层信号：</p>
+<ol>
+<li>PCIe 数据面（高速，主要业务流量）</li>
+<li>I²C 管理侧带（低速，IEU 板卡的管理信道）</li>
+</ol>
+<p><strong>影响</strong>：</p>
+<ul>
+<li>连线渲染必须使用&quot;双轨&quot;样式（两条平行 bezier 曲线）</li>
+<li>数据中对应 <code>sharedI2C: true</code> 字段</li>
+<li>不能将其简化为单根线——这会丢失 I²C 管理的语义信息</li>
+</ul>
+<p><strong>与 BCU→EXU 的区别</strong>：BCU→EXU 的 Hisport 是纯 PCIe（sharedI2C: false），只画单轨。</p>
+<hr>
+<h3>约束 H-03：SMC 地址固定 0x60</h3>
+<p><strong>规则</strong>：每块板卡上的 <code>Smc_ExpBoardSMC</code> 节点 I²C 地址<strong>固定为 0x60（96 dec）</strong>。</p>
+<p><strong>影响</strong>：</p>
+<ul>
+<li>不同板卡的 SMC 可以在同一总线上（因为物理上分属不同板卡的独立 I²C 总线）</li>
+<li>不是地址冲突，而是多条独立总线各自有一个 0x60</li>
+<li>软件通过 I²C 总线路径而非单纯地址来区分不同板卡的 SMC</li>
+</ul>
+<hr>
+<h3>约束 H-04：I²C MUX 扩展通道的地址复用</h3>
+<p><strong>规则</strong>：挂在 I²C MUX 不同 channel 下的设备<strong>可以有相同 I²C 地址</strong>，因为 MUX 每次只开通一个 channel。</p>
+<p><strong>影响</strong>：</p>
+<ul>
+<li><code>TopoNode.channel</code> 字段的存在意义：区分同地址、不同通道的设备</li>
+<li>可视化时需要在节点旁显示 channel 号（如 &quot;ch0&quot;），避免混淆</li>
+<li>数据查询时不能只用地址匹配，必须结合 channel 和父级 MUX</li>
+</ul>
+<hr>
+<h3>约束 H-05：Anchor 是纯虚拟节点</h3>
+<p><strong>规则</strong>：<code>id=&quot;Anchor&quot;</code>，<code>parent=null</code> 的节点是 I²C 树的逻辑根节点，<strong>不对应任何物理芯片</strong>。</p>
+<p><strong>影响</strong>：</p>
+<ul>
+<li>渲染时不显示 Anchor 节点的图标</li>
+<li><code>topoNodes.filter(n =&gt; n.parent === &#39;Anchor&#39;)</code> 得到的是第一层总线（i2c_bus 类型）</li>
+<li>Anchor 不会出现在 MiniBusDiagram 的芯片格中</li>
+</ul>
+<hr>
+<h3>约束 H-06：I²C 管理总线覆盖范围</h3>
+<p><strong>规则</strong>：PSR 通过 I²C 管理总线<strong>直接管理</strong> BCU、CLU、EXU、SEU，<strong>不直接管理</strong> IEU 和 NICCard。</p>
+<table>
+<thead>
+<tr>
+<th>板卡</th>
+<th>PSR 直连 I²C</th>
+<th>实际管理路径</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BCU</td>
+<td>✅ 直连</td>
+<td>PSR → BCU</td>
+</tr>
+<tr>
+<td>CLU</td>
+<td>✅ 直连</td>
+<td>PSR → CLU</td>
+</tr>
+<tr>
+<td>EXU</td>
+<td>✅ 直连</td>
+<td>PSR → EXU</td>
+</tr>
+<tr>
+<td>SEU</td>
+<td>✅ 直连</td>
+<td>PSR → SEU</td>
+</tr>
+<tr>
+<td>IEU</td>
+<td>❌ 不直连</td>
+<td>PSR → BCU → Hisport sideband → IEU</td>
+</tr>
+<tr>
+<td>NICCard</td>
+<td>❌ 不直连</td>
+<td>通过 IEU 或 EXU 的 PCIe 管理</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>二、数据模型约束</h2>
+<h3>约束 D-01：BusinessConn 方向语义不对称</h3>
+<p><strong>规则</strong>：<code>direction: &#39;Upstream&#39;</code> 表示本板卡作为&quot;插件&quot;插入上游设备；<code>direction: &#39;Downstream&#39;</code> 表示本板卡作为&quot;底座&quot;提供槽位给下游设备。</p>
+<ul>
+<li>IEU 有 Upstream（插入 BCU Hisport）和 Downstream（提供 CEM 槽给 SEU/NICCard）</li>
+<li>SEU 只有 Upstream（插入 IEU CEM 槽），没有 Downstream</li>
+<li>不能把 Upstream 和 Downstream 的 <code>linkWidth</code>/<code>connType</code> 互换使用</li>
+</ul>
+<hr>
+<h3>约束 D-02：refConnector 必须对应 TopoNode 中的 connector 类型节点</h3>
+<p><strong>规则</strong>：BusinessConn 的 <code>refConnector</code> 字段值必须是 <code>topoNodes</code> 中存在的、<code>type=&#39;connector&#39;</code> 节点的 <code>id</code>。</p>
+<p><strong>影响</strong>：如果修改 TopoNode 的 id，必须同步更新所有引用它的 BusinessConn.refConnector 字段。</p>
+<hr>
+<h3>约束 D-03：同类型板卡在分组视图合并，但 uid 始终唯一</h3>
+<p><strong>规则</strong>：同 <code>type</code> 的多块 HwBoard 在分组视图中显示为同一个 GroupCard，但每块板的 <code>uid</code> 是独立唯一的。</p>
+<p><strong>影响</strong>：</p>
+<ul>
+<li>所有基于 uid 的操作（选中、高亮、定位）在分组视图中作用于当前激活的那块</li>
+<li>不能用 <code>type</code> 替代 <code>uid</code> 做唯一性判断</li>
+</ul>
+<hr>
+<h2>三、可视化与交互约束</h2>
+<h3>约束 V-01：SVG 连线层不能阻挡卡片拖拽</h3>
+<p><strong>规则</strong>：SVG 连线容器必须设置 <code>pointerEvents: &#39;none&#39;</code>，否则 SVG 命中测试会截获鼠标事件，导致拖拽卡片时变成拖拽画布。</p>
+<p><strong>正确做法</strong>：</p>
+<pre><code class="language-tsx">// SVG 容器
+style={{ pointerEvents: &#39;none&#39; }}
+
+// 各 &lt;g&gt; 元素（保留连线 hover/click）
+style={{ pointerEvents: &#39;all&#39; }}
+</code></pre>
+<p><strong>错误做法</strong>：在 SVG 容器上设置 <code>pointerEvents: &#39;all&#39;</code>——这会让 12px 宽的透明命中区域覆盖卡片，<code>closest(&#39;[data-board]&#39;)</code> 找不到祖先节点，画布进入拖拽模式。</p>
+<hr>
+<h3>约束 V-02：卡片拖拽与点击必须区分</h3>
+<p><strong>规则</strong>：鼠标 mousedown 后如果发生了移动（mousemove），应视为&quot;拖拽&quot;，不触发 <code>onSelect</code>；如果没有移动，视为&quot;点击&quot;，触发 <code>onSelect</code>。</p>
+<p><strong>实现</strong>：<code>draggedRef.current = false</code>（mousedown）→ <code>draggedRef.current = true</code>（mousemove）→ <code>if (!draggedRef.current) onSelect(board)</code>（onClick）</p>
+<p><strong>错误做法</strong>：只用 onClick——拖拽结束时 onClick 也会触发，造成拖拽后意外选中。</p>
+<hr>
+<h3>约束 V-03：最小缩放 0.15x，最大 2.5x</h3>
+<p><strong>规则</strong>：滚轮缩放时限制在 <code>[0.15, 2.5]</code> 范围内，超出范围忽略滚轮事件。</p>
+<hr>
+<h3>约束 V-04：canvas 平移事件的 guard 依赖 data-board 属性</h3>
+<p><strong>规则</strong>：画布 <code>onMouseDown</code> 的逻辑：如果 <code>e.target.closest(&#39;[data-board]&#39;)</code> 存在，说明点击的是板卡，不进入画布平移模式；否则进入平移模式。</p>
+<p><strong>影响</strong>：所有板卡根元素必须保留 <code>data-board=&quot;true&quot;</code> 属性，不能删除。</p>
+<hr>
+<h2>四、性能与渲染约束</h2>
+<h3>约束 P-01：展开视图中节点数量限制</h3>
+<p><strong>规则</strong>：MiniBusDiagram 中单条总线最多显示 12 个芯片节点（<code>Math.min(chipCount, 12)</code>），超出截断不显示。</p>
+<p><strong>原因</strong>：超过 12 个节点时卡片高度会超出屏幕，且视觉上已无法识别细节。</p>
+<hr>
+<h3>约束 P-02：分组视图高度估算取前 5 条总线</h3>
+<p><strong>规则</strong>：<code>estimateCardH</code> 函数只计算前 5 条 Anchor 直连总线（<code>slice(0, 5)</code>），用于布局计算防止重叠。</p>
+<p><strong>原因</strong>：这是近似计算，只需要避免显著重叠，不需要像素精确。精确测量需要 ResizeObserver（当前未引入，不必要）。</p>
+<hr>
+<p><em>最后更新：2026-04 | 项目：openUBMC Studio</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

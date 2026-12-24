@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>硬件可视化指南 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>硬件拓扑图与 2.5D 仿真视图开发指南</h1>
+<blockquote>
+<p>基于 TaiShan 200 Server 项目实践总结
+适用场景：服务器硬件管理平台、嵌入式设备调试工具、工业设备可视化</p>
+</blockquote>
+<hr>
+<h2>目录</h2>
+<ol>
+<li><a href="#1-拓扑图开发规范">拓扑图开发规范</a></li>
+<li><a href="#2-25d-等轴视图开发规范">2.5D 等轴视图开发规范</a></li>
+<li><a href="#3-threejs-3d-视图开发规范">Three.js 3D 视图开发规范</a></li>
+<li><a href="#4-技术选型决策树">技术选型决策树</a></li>
+<li><a href="#5-vibe-coding-提示词模板库">Vibe Coding 提示词模板库</a></li>
+<li><a href="#6-常见问题与修复方案">常见问题与修复方案</a></li>
+</ol>
+<hr>
+<h2>1. 拓扑图开发规范</h2>
+<h3>1.1 核心原则</h3>
+<p><strong>永远不要让 AI 自己决定坐标，让数学算法决定。</strong></p>
+<p>布局计算权必须交给专业引擎（dagre / elkjs），AI 只描述节点和边的关系（拓扑），布局引擎负责空间排列。</p>
+<h3>1.2 常见布局问题</h3>
+<table>
+<thead>
+<tr>
+<th>问题现象</th>
+<th>根本原因</th>
+<th>解决方案</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>连线互相穿越</td>
+<td>无 crossing minimization</td>
+<td>启用 <code>elk.layered.crossingMinimization.strategy: &#39;LAYER_SWEEP&#39;</code></td>
+</tr>
+<tr>
+<td>节点重叠</td>
+<td>无碰撞检测</td>
+<td>布局后执行 bounding box 碰撞检测，自动增大 nodesep</td>
+</tr>
+<tr>
+<td>线绕远路</td>
+<td>默认路由非最优</td>
+<td>改用 ORTHOGONAL 路由模式</td>
+</tr>
+<tr>
+<td>分组框压住节点</td>
+<td>padding 不足</td>
+<td>subgraph padding 设为 30px，z-index 低于节点层</td>
+</tr>
+<tr>
+<td>手动拖拽后重布局跳动</td>
+<td>未保留用户位置</td>
+<td>用 <code>locked</code> 标记手动移动过的节点，重布局时跳过</td>
+</tr>
+</tbody></table>
+<h3>1.3 技术栈选型</h3>
+<pre><code>简单树形拓扑    → Mermaid.js（零代码，内置 dagre）
+中等复杂度      → React Flow + dagre（生态最成熟）
+复杂多层总线图  → React Flow + elkjs（布局算法最强）
+纯静态导出      → Graphviz (dot 语言) → SVG
+</code></pre>
+<h3>1.4 React Flow + ELK 布局配置（推荐）</h3>
+<pre><code class="language-typescript">// ELK 布局配置
+const elkOptions = {
+  algorithm: &#39;layered&#39;,
+  &#39;elk.direction&#39;: &#39;DOWN&#39;,
+  &#39;elk.spacing.nodeNode&#39;: &#39;80&#39;,
+  &#39;elk.layered.spacing.nodeNodeBetweenLayers&#39;: &#39;100&#39;,
+  &#39;elk.edgeRouting&#39;: &#39;ORTHOGONAL&#39;,
+  &#39;elk.layered.crossingMinimization.strategy&#39;: &#39;LAYER_SWEEP&#39;,
+  &#39;elk.layered.nodePlacement.strategy&#39;: &#39;BRANDES_KOEPF&#39;,
+}
+
+// 关键：等待 elk.layout() 异步返回后再渲染
+const { nodes: layoutedNodes, edges: layoutedEdges } = await elk.layout(graph)
+</code></pre>
+<h3>1.5 手动拖拽 + 自动布局共存方案</h3>
+<pre><code class="language-typescript">// 节点数据结构增加 locked 标记
+interface NodeData {
+  id: string
+  locked?: boolean      // true = 用户手动移动过，自动布局跳过
+  position: { x: number; y: number }
+}
+
+// 拖拽结束时标记
+onNodeDragStop={(_, node) =&gt; {
+  updateNode(node.id, { locked: true })
+}}
+
+// 自动布局时过滤 locked 节点
+const nodesToLayout = nodes.filter(n =&gt; !n.data.locked)
+
+// 工具栏提供&quot;解锁全部&quot;按钮，清除所有 locked 标记
+</code></pre>
+<h3>1.6 拖入新图元（Drag &amp; Drop）</h3>
+<pre><code class="language-typescript">// 左侧图元面板 → 拖入 React Flow 画布
+const onDragOver = (e: DragEvent) =&gt; {
+  e.preventDefault()
+  e.dataTransfer.dropEffect = &#39;move&#39;
+}
+
+const onDrop = (e: DragEvent) =&gt; {
+  const type = e.dataTransfer.getData(&#39;application/reactflow&#39;)
+  const position = reactFlowInstance.screenToFlowPosition({
+    x: e.clientX,
+    y: e.clientY,
+  })
+  addNode({ id: nanoid(), type, position })
+}
+</code></pre>
+<h3>1.7 总线连线颜色规范</h3>
+<pre><code class="language-typescript">// 固定色彩映射，全项目统一使用
+export const BUS_COLORS = {
+  POWER:  &#39;#E8B84B&#39;,   // 暖黄色  —— 电源走线
+  I2C:    &#39;#5B9CF6&#39;,   // 蓝色    —— I2C 数据总线
+  PCIE:   &#39;#B57FE8&#39;,   // 淡紫色  —— PCIe 高速总线
+  SATA:   &#39;#E86B3A&#39;,   // 橙红色  —— SATA 存储总线
+  USB:    &#39;#34D399&#39;,   // 绿色    —— USB 总线
+} as const
+</code></pre>
+<h3>1.8 节点数据模型</h3>
+<pre><code class="language-typescript">interface HardwareComponent {
+  id: string
+  type: &#39;CPU&#39; | &#39;EEPROM&#39; | &#39;FAN&#39; | &#39;HDD&#39; | &#39;PSU&#39; | &#39;I2C_BUS&#39;
+       | &#39;RISER&#39; | &#39;IO_PANEL&#39; | &#39;BASE_BOARD&#39; | &#39;EXT_BOARD&#39;
+  label: string
+  status: &#39;normal&#39; | &#39;warning&#39; | &#39;error&#39; | &#39;offline&#39; | &#39;selected&#39;
+  busConnections: BusConnection[]
+  metrics?: {
+    temperature?: number   // °C
+    powerWatts?: number
+    utilization?: number   // 0–100
+    voltage?: number
+  }
+}
+
+interface BusConnection {
+  busId: string
+  busType: keyof typeof BUS_COLORS
+  role: &#39;master&#39; | &#39;slave&#39; | &#39;peer&#39;
+}
+</code></pre>
+<hr>
+<h2>2. 2.5D 等轴视图开发规范</h2>
+<h3>2.1 坐标系设计</h3>
+<p><strong>核心原则：所有图元坐标使用逻辑网格坐标，禁止直接写死屏幕像素坐标。</strong></p>
+<pre><code class="language-typescript">// 等轴投影参数
+const ISO = {
+  TILE_W: 64,   // 网格单元屏幕宽度（px）
+  TILE_H: 32,   // 网格单元屏幕高度（px）
+  TILE_Z: 40,   // 高度单元屏幕高度（px）
+}
+
+// 逻辑坐标 → 屏幕坐标转换（唯一合法途径）
+function toScreen(gridX: number, gridY: number, gridZ: number) {
+  return {
+    x: (gridX - gridY) * ISO.TILE_W / 2,
+    y: (gridX + gridY) * ISO.TILE_H / 2 - gridZ * ISO.TILE_Z,
+  }
+}
+</code></pre>
+<h3>2.2 图元三面渲染规则</h3>
+<p>每个组件用顶/左/右三面模拟立体感：</p>
+<pre><code class="language-typescript">// 三面亮度系数（固定）
+const FACE_BRIGHTNESS = {
+  top:   1.00,   // 顶面最亮
+  left:  0.75,   // 左侧面中等
+  right: 0.55,   // 右侧面最暗
+}
+
+// 颜色计算
+function getFaceColor(baseColor: string, face: keyof typeof FACE_BRIGHTNESS) {
+  return shadeColor(baseColor, FACE_BRIGHTNESS[face])
+}
+</code></pre>
+<h3>2.3 组件状态视觉规范</h3>
+<pre><code class="language-typescript">const STATUS_STYLES = {
+  normal:   { overlay: null,                          border: &#39;rgba(255,255,255,0.15)&#39; },
+  warning:  { overlay: &#39;rgba(245,200,66,0.15)&#39;,       border: &#39;#F5C842&#39; },
+  error:    { overlay: &#39;rgba(239,68,68,0.20)&#39;,        border: &#39;#EF4444&#39;, animation: &#39;blink 0.5s infinite&#39; },
+  selected: { overlay: null,                          border: &#39;rgba(255,255,255,0.80)&#39;, glow: true },
+  offline:  { overlay: null,                          border: &#39;transparent&#39;, filter: &#39;grayscale(80%) opacity(50%)&#39; },
+}
+</code></pre>
+<h3>2.4 走线路由规则（2.5D）</h3>
+<pre><code>走线分层（从低到高）：
+  Layer 0 (Z = boardTop + 0.05)：板面水平走线段，紧贴 PCB 表面
+  Layer 1 (Z = compTop + 0.10)：跨越组件时的局部抬升段
+  Layer 2 (Z = compTop + 0.20)：多条线交叉的最高层
+
+禁止：
+  × 走线 Z 高度 &gt; 最高组件 Z + 0.3
+  × 不经过组件却无故抬高的线段
+  × 直角转弯点悬空（转弯点必须落在组件边缘或板面上）
+</code></pre>
+<h3>2.5 走线虚线样式（参照 TaiShan 图3）</h3>
+<pre><code class="language-typescript">// 虚线参数
+const DASH_CONFIG = {
+  dashSize: 0.35,
+  gapSize:  0.20,
+  tubeRadius: 0.03,   // 细管，视觉约 2px
+}
+
+// GLSL Fragment Shader 实现管道虚线
+const fragmentShader = `
+  uniform vec3 color;
+  uniform float dashSize;
+  uniform float gapSize;
+  uniform float totalLength;
+  varying float vU;
+  void main() {
+    float pos = fract(vU * totalLength / (dashSize + gapSize));
+    if (pos &gt; dashSize / (dashSize + gapSize)) discard;
+    gl_FragColor = vec4(color, 1.0);
+  }
+`
+
+// 连接器端点：小发光方块
+// BoxGeometry(0.12, 0.12, 0.12)
+// emissiveIntensity: 0.6
+</code></pre>
+<hr>
+<h2>3. Three.js 3D 视图开发规范</h2>
+<h3>3.1 渲染器配置</h3>
+<pre><code class="language-typescript">// Canvas 配置
+&lt;Canvas
+  camera={{ position: [22, 18, 22], fov: 40 }}
+  shadows
+  gl={{
+    antialias: true,
+    toneMapping: THREE.ACESFilmicToneMapping,
+    toneMappingExposure: 0.9,
+  }}
+  dpr={[1, 2]}
+&gt;
+</code></pre>
+<h3>3.2 轨道控制器</h3>
+<pre><code class="language-typescript">&lt;OrbitControls
+  makeDefault
+  enableDamping
+  dampingFactor={0.05}
+  target={[4, 0, 2]}          // 略偏右，主板居中
+  minPolarAngle={0.4}         // 最小俯角 ~67°，不允许平视
+  maxPolarAngle={Math.PI / 2.4}  // 最大俯角 ~75°
+  minDistance={15}
+  maxDistance={50}
+/&gt;
+</code></pre>
+<h3>3.3 组件尺寸比例规范（以主板为基准）</h3>
+<table>
+<thead>
+<tr>
+<th>组件类型</th>
+<th>宽 (W)</th>
+<th>深 (D)</th>
+<th>高 (H)</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Main Board</td>
+<td>20.0</td>
+<td>14.0</td>
+<td>0.3</td>
+<td>基准单元</td>
+</tr>
+<tr>
+<td>CPU（含散热器）</td>
+<td>3.5</td>
+<td>3.5</td>
+<td>1.8</td>
+<td>高约主板宽 9%</td>
+</tr>
+<tr>
+<td>EEPROM</td>
+<td>1.2</td>
+<td>0.8</td>
+<td>0.4</td>
+<td>极薄贴片</td>
+</tr>
+<tr>
+<td>Fan（单个）</td>
+<td>3.2</td>
+<td>3.2</td>
+<td>1.4</td>
+<td>高约等于宽</td>
+</tr>
+<tr>
+<td>PSU</td>
+<td>5.0</td>
+<td>8.0</td>
+<td>2.8</td>
+<td>高 ≤ 主板宽 14%</td>
+</tr>
+<tr>
+<td>HDD（单个）</td>
+<td>4.0</td>
+<td>1.8</td>
+<td>0.8</td>
+<td>扁平，堆叠间距 0.15</td>
+</tr>
+<tr>
+<td>Riser</td>
+<td>4.5</td>
+<td>0.3</td>
+<td>2.5</td>
+<td>竖立薄板</td>
+</tr>
+<tr>
+<td>Front I/O</td>
+<td>2.5</td>
+<td>0.8</td>
+<td>1.6</td>
+<td>矮宽比例</td>
+</tr>
+<tr>
+<td>Ext.Board</td>
+<td>6.0</td>
+<td>4.0</td>
+<td>0.35</td>
+<td>略厚于主板</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>绝对上限：</strong> <code>MAX_COMPONENT_HEIGHT = 3.0</code>，任何组件不得超过此值</p>
+</blockquote>
+<h3>3.4 材质规范</h3>
+<pre><code class="language-typescript">// PCB 主板（深军绿，参照真实 PCB）
+const pcbMaterial = new MeshStandardMaterial({
+  color: &#39;#1a2416&#39;,
+  roughness: 0.85,
+  metalness: 0.10,
+})
+
+// CPU 散热器（铝制金属）
+const heatsinkMaterial = new MeshStandardMaterial({
+  color: &#39;#3a3a3a&#39;,
+  roughness: 0.55,
+  metalness: 0.75,
+})
+
+// 风扇外框（深蓝灰）
+const fanMaterial = new MeshStandardMaterial({
+  color: &#39;#252830&#39;,
+  roughness: 0.70,
+  metalness: 0.40,
+})
+
+// PSU / HDD / IO Panel（深灰系）
+const enclosureMaterial = new MeshStandardMaterial({
+  color: &#39;#1e2026&#39;,
+  roughness: 0.60,
+  metalness: 0.60,
+})
+
+// 禁止出现的颜色（会破坏工业风整体感）
+// × 橙色 / 琥珀色 (#b87333, #d97706)
+// × 鲜红色外壳
+// × 纯白色表面
+// 所有组件颜色必须在 #1a1a1a ~ #404040 深灰区间
+</code></pre>
+<h3>3.5 光照系统</h3>
+<pre><code class="language-typescript">// 1. 环境光（全局基础，模拟机房漫反射）
+&lt;ambientLight intensity={0.3} color=&quot;#b0c4de&quot; /&gt;
+
+// 2. 主方向光（顶部日光灯，产生阴影）
+&lt;directionalLight
+  position={[15, 25, 10]}
+  intensity={1.2}
+  castShadow
+  shadow-mapSize={[2048, 2048]}
+  shadow-bias={-0.001}
+/&gt;
+
+// 3. 补光（消除过深阴影）
+&lt;directionalLight position={[-10, 10, -8]} intensity={0.4} color=&quot;#4060a0&quot; /&gt;
+
+// 4. 底部反光（机柜环境光）
+&lt;pointLight position={[0, -2, 0]} intensity={0.2} color=&quot;#203050&quot; /&gt;
+
+// 5. 总线激活时的局部点光源
+// 在每条激活总线的中点添加，颜色同总线色，distance=5
+</code></pre>
+<h3>3.6 场景环境</h3>
+<pre><code class="language-typescript">// 背景色：深蓝黑
+&lt;color attach=&quot;background&quot; args={[&#39;#0D0F14&#39;]} /&gt;
+
+// 远处雾效（远处组件自然消隐）
+&lt;fog attach=&quot;fog&quot; color=&quot;#0D0F14&quot; near={40} far={80} /&gt;
+
+// 地面网格（参照图3的网格背景）
+&lt;gridHelper args={[60, 60, &#39;#1a1f2e&#39;, &#39;#1a1f2e&#39;]} /&gt;
+
+// 环境贴图（增强金属反射，机房风格）
+&lt;Environment preset=&quot;warehouse&quot; /&gt;
+</code></pre>
+<h3>3.7 散热器鳍片生成</h3>
+<pre><code class="language-typescript">// CPU 散热器：22 片鳍片
+function HeatSink({ width = 3.5, depth = 3.5 }) {
+  const FINS = 22
+  const FIN_THICKNESS = 0.05
+  const FIN_HEIGHT = 1.5
+  const FIN_SPACING = (width - FIN_THICKNESS) / (FINS - 1)
+
+  return (
+    &lt;group&gt;
+      {/* 底座 */}
+      &lt;mesh&gt;
+        &lt;boxGeometry args={[width, 0.3, depth]} /&gt;
+        &lt;meshStandardMaterial color=&quot;#3a3a3a&quot; metalness={0.9} /&gt;
+      &lt;/mesh&gt;
+      {/* 鳍片阵列 */}
+      {Array.from({ length: FINS }).map((_, i) =&gt; (
+        &lt;mesh key={i} position={[-width/2 + i * FIN_SPACING, 0.3 + FIN_HEIGHT/2, 0]}&gt;
+          &lt;boxGeometry args={[FIN_THICKNESS, FIN_HEIGHT, depth * 0.9]} /&gt;
+          &lt;meshStandardMaterial color=&quot;#4a4a4a&quot; metalness={0.8} roughness={0.5} /&gt;
+        &lt;/mesh&gt;
+      ))}
+    &lt;/group&gt;
+  )
+}
+</code></pre>
+<h3>3.8 风扇组件</h3>
+<pre><code class="language-typescript">// 风扇：外框 + 5 片扇叶 + 旋转动画
+function Fan({ isRunning = true, isFault = false }) {
+  const bladeRef = useRef()
+
+  useFrame((_, delta) =&gt; {
+    if (!bladeRef.current) return
+    const speed = isFault ? 0.005 : isRunning ? 0.08 : 0
+    bladeRef.current.rotation.z += speed
+  })
+
+  return (
+    &lt;group&gt;
+      {/* 外框 */}
+      &lt;mesh&gt;
+        &lt;boxGeometry args={[3.2, 1.4, 3.2]} /&gt;
+        &lt;meshStandardMaterial color=&quot;#252830&quot; roughness={0.7} metalness={0.4} /&gt;
+      &lt;/mesh&gt;
+      {/* 扇叶（绕 Y 轴 72° 复制 5 片）*/}
+      &lt;group ref={bladeRef}&gt;
+        {Array.from({ length: 5 }).map((_, i) =&gt; (
+          &lt;mesh key={i} rotation={[0, (i * Math.PI * 2) / 5, 0]}&gt;
+            {/* 用 ShapeGeometry 生成弧形叶片 */}
+            &lt;meshStandardMaterial color=&quot;#1a1c20&quot; metalness={0.5} /&gt;
+          &lt;/mesh&gt;
+        ))}
+      &lt;/group&gt;
+    &lt;/group&gt;
+  )
+}
+</code></pre>
+<h3>3.9 总线走线 3D 实现</h3>
+<pre><code class="language-typescript">// TubeGeometry + 虚线 ShaderMaterial
+function BusLine({ points, busType, isActive, isError }) {
+  const timeRef = useRef(0)
+  const matRef = useRef()
+
+  const curve = useMemo(
+    () =&gt; new THREE.CatmullRomCurve3(points, false, &#39;catmullrom&#39;, 0.05),
+    [points]
+  )
+
+  useFrame((_, delta) =&gt; {
+    if (matRef.current &amp;&amp; isActive) {
+      timeRef.current += delta
+      matRef.current.uniforms.time.value = timeRef.current
+    }
+  })
+
+  return (
+    &lt;mesh&gt;
+      &lt;tubeGeometry args={[curve, points.length * 20, 0.03, 8, false]} /&gt;
+      &lt;shaderMaterial
+        ref={matRef}
+        uniforms={{
+          color:       { value: new THREE.Color(BUS_COLORS[busType]) },
+          time:        { value: 0 },
+          dashSize:    { value: 0.35 },
+          gapSize:     { value: 0.20 },
+          totalLength: { value: curve.getLength() },
+          isError:     { value: isError ? 1.0 : 0.0 },
+        }}
+        vertexShader={TUBE_VERT}
+        fragmentShader={TUBE_FRAG}
+      /&gt;
+    &lt;/mesh&gt;
+  )
+}
+
+// 走线高度约束（最重要规则）
+const BOARD_TOP_Y    = 0.3     // 主板顶面
+const WIRE_ON_BOARD  = 0.35    // 板面走线高度（仅高出 0.05）
+const WIRE_MAX_Y     = 3.5     // 绝对上限，超过即为 bug
+</code></pre>
+<h3>3.10 视角预设</h3>
+<pre><code class="language-typescript">const CAMERA_PRESETS = {
+  default:  { position: [22, 18, 22], target: [4, 0, 2]   },  // 左前方俯视（主视角）
+  top:      { position: [4,  35,  3], target: [4, 0, 2]   },  // 正上方俯视
+  front:    { position: [4,   8, 30], target: [4, 0, 2]   },  // 正前方
+  right:    { position: [-28, 10, 2], target: [4, 0, 2]   },  // 右侧面
+}
+
+// 切换时用 gsap 做 0.8s 动画过渡
+function switchPreset(name: keyof typeof CAMERA_PRESETS) {
+  const { position, target } = CAMERA_PRESETS[name]
+  gsap.to(camera.position, { ...position, duration: 0.8, ease: &#39;power2.inOut&#39; })
+  gsap.to(controls.target,  { ...target,   duration: 0.8, ease: &#39;power2.inOut&#39; })
+}
+</code></pre>
+<hr>
+<h2>4. 技术选型决策树</h2>
+<pre><code>需要可视化硬件拓扑/结构？
+│
+├── 只需要展示关系图（不需要 3D 旋转）
+│   │
+│   ├── 静态文档用途 → Mermaid.js（graph TD）
+│   │
+│   └── 需要交互（点击/拖拽/编辑）
+│       │
+│       ├── 关系简单（&lt; 30 节点）→ React Flow + dagre
+│       └── 关系复杂（多层总线、分组）→ React Flow + elkjs
+│
+└── 需要 3D 空间感（等轴视图 / 可旋转）
+    │
+    ├── 固定视角（等轴，不可旋转）
+    │   └── Pixi.js / Canvas 2D + 等轴投影算法
+    │
+    └── 可自由旋转 + 真实感
+        └── Three.js + @react-three/fiber + @react-three/drei
+            ├── 简单场景 → MeshStandardMaterial
+            └── 高真实感 → PBR 材质 + 环境贴图 + 阴影
+</code></pre>
+<hr>
+<h2>5. Vibe Coding 提示词模板库</h2>
+<h3>5.1 拓扑图布局（防止线重叠）</h3>
+<pre><code>使用 React Flow + elkjs 实现硬件拓扑图，要求：
+
+【布局引擎】强制使用 elkjs 自动布局，禁止手动指定任何节点 x/y 坐标
+配置：{ algorithm:&#39;layered&#39;, &#39;elk.direction&#39;:&#39;DOWN&#39;,
+        &#39;elk.spacing.nodeNode&#39;:&#39;80&#39;, &#39;elk.edgeRouting&#39;:&#39;ORTHOGONAL&#39;,
+        &#39;elk.layered.crossingMinimization.strategy&#39;:&#39;LAYER_SWEEP&#39; }
+所有坐标等待 elk.layout() 异步返回后再渲染
+
+【边路由】使用正交折线（只有水平和垂直线段），禁止对角线
+同类总线的多条边保持 6px 间距，不允许完全重合
+
+【节点碰撞】布局后检查所有节点 bounding box，若重叠则增大 nodesep 重算
+
+【交互】节点可手动拖拽，拖拽后 locked=true，重布局时跳过 locked 节点
+左侧图元面板支持 onDrop 拖入新节点
+工具栏有&quot;重新自动布局&quot;和&quot;解锁全部&quot;按钮
+</code></pre>
+<h3>5.2 2.5D 等轴场景</h3>
+<pre><code>实现等轴 2.5D 硬件场景，要求：
+
+【坐标系】所有组件用逻辑网格坐标 (gridX, gridY, gridZ) 定位
+统一转换：screenX=(gx-gy)*TILE_W/2，screenY=(gx+gy)*TILE_H/2-gz*TILE_Z
+TILE_W=64 TILE_H=32 TILE_Z=40，禁止硬编码屏幕像素坐标
+
+【图元三面渲染】顶面亮度 1.0，左侧面 0.75，右侧面 0.55
+配色统一深灰系（#1a1a1a ~ #404040），禁止橙色/红色/纯白
+
+【走线】走线紧贴板面（Z 仅高出主板 0.05），跨越组件时局部抬升 0.1
+使用虚线样式 dashSize=0.35 gapSize=0.20，线管半径 0.03
+禁止走线 Z &gt; 最高组件 Z + 0.3
+</code></pre>
+<h3>5.3 Three.js 真实感场景</h3>
+<pre><code>用 Three.js (@react-three/fiber) 实现可旋转服务器 3D 场景：
+
+【渲染器】ACESFilmicToneMapping，exposure=0.9，PCFSoftShadowMap
+【相机】fov=40（减少透视形变），position=[22,18,22]，target=[4,0,2]
+【轨道控制】OrbitControls enableDamping，minPolarAngle=0.4 maxPolarAngle=π/2.4
+【光照】顶部主光 castShadow + 侧面补光 + 环境光 + &lt;Environment preset=&quot;warehouse&quot;&gt;
+【所有组件】castShadow + receiveShadow
+
+【尺寸约束】主板 20×14×0.3 为基准，MAX_HEIGHT=3.0，所有组件不超过此值
+【材质色系】全部深灰 #1a1a1a~#404040，禁止橙/红/白
+【走线】TubeGeometry radius=0.03，虚线 ShaderMaterial，走线 Y ≤ 最高组件 + 0.3
+</code></pre>
+<h3>5.4 故障注入与仿真</h3>
+<pre><code>实现前端仿真引擎（无需后端）：
+
+【数据生成】使用 Zustand store，每 500ms 更新
+CPU温度：35 + 20*sin(tick/5000) + random()*5
+PSU功耗：所有组件功耗求和 + ±5W 随机波动
+
+【故障注入】4种故障类型：
+  温度过高（CPU &gt; 95°C）/ 总线超时（I2C 无响应）
+  掉电（级联影响子组件）/ 电压异常（±10% 偏差）
+触发后：对应图元红色闪烁 + 走线变红 + 日志推送 ERROR + Toast 通知 3s
+
+【状态面板】右侧抽屉 280px，三个 Tab：
+  [属性] 型号/位置/连接总线
+  [指标] 温度圆弧进度条 + 功耗横向条 + 利用率仪表盘
+  [日志] 滚动日志流，支持级别过滤（INFO/WARN/ERROR）
+</code></pre>
+<hr>
+<h2>6. 常见问题与修复方案</h2>
+<h3>6.1 拓扑图问题</h3>
+<p><strong>Q: 连线互相穿越，不可读</strong></p>
+<pre><code>A: 加入提示词：
+&quot;使用 crossing minimization 算法，
+ 启用 elk.layered.crossingMinimization.strategy: LAYER_SWEEP&quot;
+</code></pre>
+<p><strong>Q: 节点重叠</strong></p>
+<pre><code>A: 加入提示词：
+&quot;布局后执行碰撞检测，所有节点 bounding box 不重叠，
+ 冲突时自动增大 nodesep 并重新布局&quot;
+</code></pre>
+<p><strong>Q: 手动拖拽后重布局位置跳变</strong></p>
+<pre><code>A: 用 locked 字段标记手动移动的节点，
+   重布局时将 locked 节点固定，只对未锁定节点重算
+</code></pre>
+<h3>6.2 2.5D / 3D 场景问题</h3>
+<p><strong>Q: 组件高度比例失调（PSU/风扇过高）</strong></p>
+<pre><code>A: 强制约束：
+   MAX_COMPONENT_HEIGHT = 3.0
+   PSU: height=2.8，Fan: height=1.4
+   风扇改为 Z 轴方向平铺排列，不垂直堆叠
+</code></pre>
+<p><strong>Q: 走线悬浮过高，脱离板面</strong></p>
+<pre><code>A: 强制约束：
+   板面走线 Y = BOARD_TOP + 0.05
+   跨越组件时 Y = comp.top + 0.10
+   绝对上限 Y ≤ MAX_COMPONENT_HEIGHT + 0.3
+</code></pre>
+<p><strong>Q: 组件颜色过于花哨，破坏工业风</strong></p>
+<pre><code>A: 加入约束：
+   &quot;所有组件颜色在 #1a1a1a ~ #404040 深灰区间，
+    禁止橙色(#b87333)、鲜红色、纯白色&quot;
+</code></pre>
+<p><strong>Q: 转动时透视形变严重，不像工业图</strong></p>
+<pre><code>A: 将 fov 从 45 改为 40，
+   极端情况用 OrthographicCamera 完全消除透视形变
+</code></pre>
+<p><strong>Q: 走线是实线，不像图纸/原理图风格</strong></p>
+<pre><code>A: 改用虚线 ShaderMaterial：
+   dashSize=0.35, gapSize=0.20
+   或用 LineDashedMaterial（注意 WebGL linewidth 限制为 1px）
+</code></pre>
+<h3>6.3 性能问题</h3>
+<p><strong>Q: 大量节点时帧率下降</strong></p>
+<pre><code>A: 使用 InstancedMesh 批量渲染相同类型组件
+   LOD (Level of Detail)：距离远时降低几何体细分数
+   走线使用 BufferGeometry 而非每帧重建 TubeGeometry
+</code></pre>
+<p><strong>Q: 阴影质量差或性能开销大</strong></p>
+<pre><code>A: shadow-mapSize 按需调整：
+   开发时 [512, 512]，生产时 [2048, 2048]
+   只对主要大组件开启 castShadow，小电容等细节关闭
+</code></pre>
+<hr>
+<h2>附录：配色速查表</h2>
+<h3>总线颜色</h3>
+<table>
+<thead>
+<tr>
+<th>总线类型</th>
+<th>颜色值</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POWER</td>
+<td><code>#E8B84B</code></td>
+<td>电源走线（暖黄色）</td>
+</tr>
+<tr>
+<td>I2C</td>
+<td><code>#5B9CF6</code></td>
+<td>I2C 数据总线（蓝色）</td>
+</tr>
+<tr>
+<td>PCIE</td>
+<td><code>#B57FE8</code></td>
+<td>PCIe 高速总线（淡紫色）</td>
+</tr>
+<tr>
+<td>SATA</td>
+<td><code>#E86B3A</code></td>
+<td>SATA 存储总线（橙红色）</td>
+</tr>
+<tr>
+<td>USB</td>
+<td><code>#34D399</code></td>
+<td>USB 总线（绿色）</td>
+</tr>
+</tbody></table>
+<h3>组件材质颜色</h3>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>颜色值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PCB 主板</td>
+<td><code>#1a2416</code></td>
+<td>深军绿，真实 PCB 色</td>
+</tr>
+<tr>
+<td>CPU 散热器</td>
+<td><code>#3a3a3a</code></td>
+<td>铝灰色</td>
+</tr>
+<tr>
+<td>风扇外框</td>
+<td><code>#252830</code></td>
+<td>深蓝灰</td>
+</tr>
+<tr>
+<td>PSU</td>
+<td><code>#1e2026</code></td>
+<td>深灰</td>
+</tr>
+<tr>
+<td>HDD</td>
+<td><code>#282c35</code></td>
+<td>深灰偏蓝</td>
+</tr>
+<tr>
+<td>Riser</td>
+<td><code>#2a2f3a</code></td>
+<td>深蓝灰</td>
+</tr>
+<tr>
+<td>Front I/O</td>
+<td><code>#20232a</code></td>
+<td>深灰</td>
+</tr>
+<tr>
+<td>Ext.Board</td>
+<td><code>#1e2820</code></td>
+<td>深灰偏绿</td>
+</tr>
+</tbody></table>
+<h3>组件状态颜色</h3>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>边框颜色</th>
+<th>叠加色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>normal</td>
+<td><code>rgba(255,255,255,0.15)</code></td>
+<td>无</td>
+</tr>
+<tr>
+<td>warning</td>
+<td><code>#F5C842</code></td>
+<td><code>rgba(245,200,66,0.15)</code></td>
+</tr>
+<tr>
+<td>error</td>
+<td><code>#EF4444</code></td>
+<td><code>rgba(239,68,68,0.20)</code> + 闪烁</td>
+</tr>
+<tr>
+<td>selected</td>
+<td><code>rgba(255,255,255,0.80)</code></td>
+<td>无，外发光</td>
+</tr>
+<tr>
+<td>offline</td>
+<td>透明</td>
+<td>灰度 80% + 透明度 50%</td>
+</tr>
+</tbody></table>
+<hr>
+<p><em>文档版本：1.0 | 基于 TaiShan 200 Server 2.5D/3D 仿真项目实践</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

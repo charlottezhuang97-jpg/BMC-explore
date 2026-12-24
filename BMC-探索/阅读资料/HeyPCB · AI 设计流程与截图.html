@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HeyPCB · AI 设计流程与截图 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>HeyPCB · AI PCB 设计工作台</h1>
+<blockquote>
+<p>**为用户完成什么事：**让用户用自然语言提出电路板目标，由 AI 查找器件、生成并迭代原理图与 PCB，再通过规则检查和导出进入制造流程。</p>
+</blockquote>
+<ul>
+<li><strong>产品：</strong> HeyPCB（AI PCB Designer）</li>
+<li>**案例任务：**用 FR-4 制作手指心率贴片</li>
+<li>**案例状态：**截图记录到阶段性设计；AI 报告仍有 19 个 DRC 错误和 32 条未布线，不能视为完成或可制造。</li>
+<li>**截图：**21 张，按交互发生顺序编号；含起始方案选择、构建过程，以及后续加载、暂停与继续界面。</li>
+</ul>
+<h2>用真实 CSR 对象展开的借鉴案例</h2>
+<p><a href="%E4%BB%8E%20HeyPCB%20%E5%88%B0%E8%BF%9B%E9%A3%8E%E6%B8%A9%E5%BA%A6%E9%85%8D%E7%BD%AE.html">进风温度传感器：从选中对象、门限冲突到差异预览、局部检查与任务续接</a>。以真实 <code>ThresholdSensor_InletTemp</code> 的 46/48 门限为起点，配有来源快照、引用证据、演示副本及可撤销差异。</p>
+<h2>左侧对话中的任务类型</h2>
+<p>这 21 张图是<strong>一个持续构建设计的会话</strong>，不是 19 个独立需求。可从中辨认出两层任务：</p>
+<h3>用户面向的任务</h3>
+<ol>
+<li><strong>自然语言描述目标</strong>：做一个可绕手指佩戴的心率贴片，并指定 FR-4。</li>
+<li><strong>澄清关键约束并选方案</strong>：FR-4 是刚性材料，AI 提议小型硬板加绑带；用户确认后继续。</li>
+<li><strong>授权 AI 持续完成</strong>：用户可让它继续执行，在需要取舍时由用户决策，或启用“替我完成”。</li>
+</ol>
+<h3>AI 代理执行的子任务</h3>
+<ul>
+<li><strong>查资料与选型</strong>：搜索符号/器件、查询验证库、读取数据手册或商品资料页。</li>
+<li><strong>核对器件工程信息</strong>：读取引脚、搜索封装、检查引脚兼容性。</li>
+<li><strong>构建电路</strong>：添加/删除器件、连接网络、生成原理图。</li>
+<li><strong>处理结构与制造约束</strong>：询问供电方案、设置板框尺寸和层数。</li>
+<li><strong>校验并汇报进度</strong>：运行检查、显示成功/失败/待处理项，汇总 DRC 与未布线状态。</li>
+<li><strong>读取与解释现有设计</strong>：<code>Load design</code> 后说明传感器已存在，缺少的是数据/中断连接，并列出后续工作。</li>
+<li><strong>暂停与续接</strong>：<code>Paused with work left</code> 保留未完成项，通过 <code>Continue the build</code> 或输入 continue 接着做；也可 <code>Request changes</code>。</li>
+<li><strong>无变更结果反馈</strong>：本轮只是读取设计时明确说明没有板卡变更，并收集用户对结果的反馈。</li>
+</ul>
+<h2>产品框架结构（根据截图归纳）</h2>
+<pre><code class="language-text">项目 / 设计文件
+├── 对话代理 Inky
+│   ├── 需求理解与约束冲突识别
+│   ├── 方案澄清与用户决策
+│   ├── 工具任务流：查器件 → 查规格/引脚/封装 → 增删元件 → 连线 → 生成/校验
+│   └── 进度、失败状态、决策记录、阶段总结、暂停/恢复
+├── 设计工作区
+│   ├── Schematic：原理图
+│   ├── PCB：板框、层、布局、布线与 DRC
+│   ├── 3D：板卡空间呈现（顶栏入口）
+│   └── Mech：机械结构（顶栏入口，截图标为付费功能）
+└── 项目操作
+    ├── 版本历史 / 撤销重做
+    ├── 下载 / 分享
+    └── 库与人工编辑工具
+</code></pre>
+<p>关键框架不是简单的“聊天窗 + 预览窗”，而是<strong>AI 代理与可编辑工程文件共享同一工作区</strong>：AI 的步骤直接改变右侧设计，用户也能随时切换不同设计视图或手工操作。工具任务作为可展开记录出现在对话里，用户可以看它查了什么、哪一步失败、目前还差什么。</p>
+<h2>对 BMC / openUBMC Studio 的借鉴</h2>
+<h3>优先借鉴</h3>
+<ol>
+<li>**把对话绑定到当前工程对象。**在 CSR 或拓扑编辑器里，用户说“检查 IEU 的管理路径”，AI 应能使用当前板卡、拓扑和选中节点上下文，并把结果落到实际图或配置中。</li>
+<li>**把隐含约束转成明确澄清。**类似 FR-4 与弯折需求冲突，BMC 工具应在用户要求与数据/协议约束不一致时说明冲突、给可选方案，并等待确认；例如区分物理连接、I²C sideband 和软件映射。</li>
+<li>**显示代理做事的步骤和状态。**把“查询 CSR → 定位节点 → 检查 refConnector → 对比约束 → 提议修改”分步呈现，支持展开依据、失败原因和结果定位，避免只给一段无法追溯的答案。</li>
+<li>**让每次自动修改可见、可撤销。**展示改动前后字段、节点与连线差异；对拓扑结构、传感器绑定等操作提供应用/撤销入口和版本历史。</li>
+<li>**让检查状态与工程产物一致。**早期空设计显示“DRC clean”，后续设计出现 19 个错误；两者属于不同阶段，仅据截图不能判定校验器存在错误。借鉴时应标明检查对象、版本、覆盖范围和当前结论，区分“局部无错误”“完整检查通过”“仍有未处理项”。</li>
+<li>**把专业视图作为最终落点。**对话负责搜寻、解释、提出变更；拓扑画布、CSR 表单和配置视图负责确认实际结构，用户不必把聊天里的建议手动搬回工程。</li>
+</ol>
+<h3>适合落地的 BMC 场景</h3>
+<ul>
+<li>用自然语言定位板卡、芯片、I²C 总线或 Scanner。</li>
+<li>解释某个传感器的读取路径与软件引用关系，并在图上高亮路径。</li>
+<li>批量生成/修改传感器、事件或组件配置前，先展示变更预览。</li>
+<li>基于已知约束进行一致性检查，例如 <code>refConnector</code> 是否有效、IEU I²C 是否走 Hisport sideband。</li>
+<li>将检查结果关联到具体节点与字段，支持逐项修复和重新验证。</li>
+</ul>
+<h3>不宜照搬</h3>
+<ul>
+<li>PCB 设计可以容许较长的后台代理任务；CSR 日常编辑往往需要快速、精确、可审查，不能因自然语言而弱化字段级控制。</li>
+<li>不要把“AI 已修改”包装成“工程正确”。协议、硬件关系和固件行为需要确定性检查；AI 可提出方案，校验器和工程师确认结果。</li>
+<li>“替我决定”只适合可逆、低风险的偏好。涉及硬件事实、配置覆盖或可能影响出包的更改，应默认先询问并展示影响范围。</li>
+</ul>
+<h2>截图归档</h2>
+<h3>00 · 起始界面：AI指出 FR-4 无法弯折，先让用户选结构。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/00_%E9%9C%80%E6%B1%82%E6%BE%84%E6%B8%85.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/00_%E9%9C%80%E6%B1%82%E6%BE%84%E6%B8%85.png" alt="起始界面：AI指出 FR-4 无法弯折，先让用户选结构。"></p>
+<h3>01 · 用户选择硬质传感器板加绑带，开始构建。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/01_%E9%80%89%E6%8B%A9%E7%BB%93%E6%9E%84%E5%90%8E%E5%BC%80%E5%A7%8B%E6%9E%84%E5%BB%BA.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/01_%E9%80%89%E6%8B%A9%E7%BB%93%E6%9E%84%E5%90%8E%E5%BC%80%E5%A7%8B%E6%9E%84%E5%BB%BA.png" alt="用户选择硬质传感器板加绑带，开始构建。"></p>
+<h3>02 · 搜索心率传感器、控制器等候选器件。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/02_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/02_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="搜索心率传感器、控制器等候选器件。"></p>
+<h3>03 · 检索并添加器件。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/03_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/03_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="检索并添加器件。"></p>
+<h3>04 · 批量搜索器件。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/04_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/04_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="批量搜索器件。"></p>
+<h3>05 · AI说明板上器件朝向和双面装配设想。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/05_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/05_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="AI说明板上器件朝向和双面装配设想。"></p>
+<h3>06 · 读取引脚、查找封装、读取外部器件资料。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/06_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/06_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="读取引脚、查找封装、读取外部器件资料。"></p>
+<h3>07 · 进一步检查符号引脚。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/07_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/07_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="进一步检查符号引脚。"></p>
+<h3>08 · 展示已完成和进行中的代理子任务。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/08_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/08_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="展示已完成和进行中的代理子任务。"></p>
+<h3>09 · 批量增加元件。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/09_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/09_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="批量增加元件。"></p>
+<h3>10 · 生成原理图并连接网络。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/10_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/10_%E7%94%9F%E6%88%90%E8%BF%87%E7%A8%8B.png" alt="生成原理图并连接网络。"></p>
+<h3>11 · 原理图初稿出现，仍有未解决项。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/11_%E7%94%9F%E6%88%90%E6%A3%80%E6%9F%A5%E7%82%B9.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/11_%E7%94%9F%E6%88%90%E6%A3%80%E6%9F%A5%E7%82%B9.png" alt="原理图初稿出现，仍有未解决项。"></p>
+<h3>12 · 电源检查发现纽扣电池供电不足，请用户选择方案。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/12_%E8%87%AA%E5%8A%A8%E6%A3%80%E6%9F%A5%E7%94%B5%E6%B1%A0%E6%96%B9%E6%A1%88%E5%B9%B6%E8%AF%B7%E6%B1%82%E7%94%A8%E6%88%B7%E5%86%B3%E7%AD%96.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/12_%E8%87%AA%E5%8A%A8%E6%A3%80%E6%9F%A5%E7%94%B5%E6%B1%A0%E6%96%B9%E6%A1%88%E5%B9%B6%E8%AF%B7%E6%B1%82%E7%94%A8%E6%88%B7%E5%86%B3%E7%AD%96.png" alt="电源检查发现纽扣电池供电不足，请用户选择方案。"></p>
+<h3>13 · 用户开启“替我完成”后，AI代选受保护的单节锂电池。</h3>
+<p>![用户开启“替我完成”后，AI代选受保护的单节锂电池。](./截图/13_用户未选择时代理按“Finish it for me”代为决策.png)</p>
+<h3>14 · 按新的电源方案删除旧件并增加元件。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/14_%E6%8C%89%E5%86%B3%E7%AD%96%E5%88%A0%E9%99%A4%E6%97%A7%E7%94%B5%E6%B1%A0%E5%B9%B6%E6%96%B0%E5%A2%9E%E5%99%A8%E4%BB%B6.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/14_%E6%8C%89%E5%86%B3%E7%AD%96%E5%88%A0%E9%99%A4%E6%97%A7%E7%94%B5%E6%B1%A0%E5%B9%B6%E6%96%B0%E5%A2%9E%E5%99%A8%E4%BB%B6.png" alt="按新的电源方案删除旧件并增加元件。"></p>
+<h3>15 · 引脚检查步骤失败，任务列表显示失败状态。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/15_%E6%A3%80%E6%9F%A5%E5%85%83%E4%BB%B6%E5%BC%95%E8%84%9A%E5%85%BC%E5%AE%B9%E6%80%A7%EF%BC%8C%E5%87%BA%E7%8E%B0%E5%A4%B1%E8%B4%A5%E6%AD%A5%E9%AA%A4.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/15_%E6%A3%80%E6%9F%A5%E5%85%83%E4%BB%B6%E5%BC%95%E8%84%9A%E5%85%BC%E5%AE%B9%E6%80%A7%EF%BC%8C%E5%87%BA%E7%8E%B0%E5%A4%B1%E8%B4%A5%E6%AD%A5%E9%AA%A4.png" alt="引脚检查步骤失败，任务列表显示失败状态。"></p>
+<h3>16 · 继续连接网络、重新生成原理图。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/16_%E8%BF%9E%E6%8E%A5%E7%BD%91%E7%BB%9C%E5%B9%B6%E5%86%8D%E6%AC%A1%E7%94%9F%E6%88%90%E5%8E%9F%E7%90%86%E5%9B%BE.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/16_%E8%BF%9E%E6%8E%A5%E7%BD%91%E7%BB%9C%E5%B9%B6%E5%86%8D%E6%AC%A1%E7%94%9F%E6%88%90%E5%8E%9F%E7%90%86%E5%9B%BE.png" alt="继续连接网络、重新生成原理图。"></p>
+<h3>17 · 设置 18×26 mm 板框及层数。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/17_%E8%B0%83%E6%95%B4%E6%9D%BF%E6%A1%86%E5%B0%BA%E5%AF%B8%E5%B9%B6%E9%80%89%E6%8B%A9%E5%B1%82%E6%95%B0.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/17_%E8%B0%83%E6%95%B4%E6%9D%BF%E6%A1%86%E5%B0%BA%E5%AF%B8%E5%B9%B6%E9%80%89%E6%8B%A9%E5%B1%82%E6%95%B0.png" alt="设置 18×26 mm 板框及层数。"></p>
+<h3>18 · 阶段性总结：原理图尚有 DRC 错误和未布线连接。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/18_%E9%98%B6%E6%AE%B5%E6%80%A7%E7%BB%93%E6%9E%9C.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/18_%E9%98%B6%E6%AE%B5%E6%80%A7%E7%BB%93%E6%9E%9C.png" alt="阶段性总结：原理图尚有 DRC 错误和未布线连接。"></p>
+<h3>19 · 加载已保存设计，说明现状与剩余工作并暂停。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/19_%E5%8A%A0%E8%BD%BD%E5%B7%B2%E4%BF%9D%E5%AD%98%E8%AE%BE%E8%AE%A1%E5%B9%B6%E6%9A%82%E5%81%9C.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/19_%E5%8A%A0%E8%BD%BD%E5%B7%B2%E4%BF%9D%E5%AD%98%E8%AE%BE%E8%AE%A1%E5%B9%B6%E6%9A%82%E5%81%9C.png" alt="加载已保存设计，说明现状与剩余工作并暂停。"></p>
+<p>可见 <code>Load design</code>、<code>Paused with work left</code>、<code>Continue the build</code>、<code>Request changes</code>。AI 说明 MAX30102 已存在，缺少数据/中断接线；截图仍显示 19 个 DRC 错误和 32 条未布线。本轮读取没有修改板卡。</p>
+<h3>20 · 用户输入 continue，任务开始续接。</h3>
+<p><img loading="lazy" src="../../docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/20_%E7%BB%A7%E7%BB%AD%E6%9C%AA%E5%AE%8C%E6%88%90%E4%BB%BB%E5%8A%A1.png" data-hosted="https://raw.githubusercontent.com/charlottezhuang97-jpg/BMC-explore/53bdc37dcf262ffe01e63b69871089ae4d0548a4/docs/%E7%AB%9E%E5%93%81%E5%BA%93/HeyPCB-AI-PCB%E8%AE%BE%E8%AE%A1%E5%B7%A5%E4%BD%9C%E5%8F%B0/%E6%88%AA%E5%9B%BE/20_%E7%BB%A7%E7%BB%AD%E6%9C%AA%E5%AE%8C%E6%88%90%E4%BB%BB%E5%8A%A1.png" alt="用户输入 continue，任务开始续接。"></p>
+<p>截图只证明用户发出继续请求且代理重新工作，不能据此认定后续已完成或通过检查。</p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

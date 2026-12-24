@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>视觉规范 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>视觉规范 — openUBMC Studio 设计 Token 与视觉语言</h1>
+<blockquote>
+<p>本文档记录项目中所有已确立的视觉决策，供 AI 生成新界面时保持一致性。<br>源文件：<code>HardwareTopologyCanvas.tsx</code> 中的常量定义和内联样式</p>
+</blockquote>
+<hr>
+<h2>一、颜色系统</h2>
+<h3>1.1 背景层级</h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>色值</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>页面/应用背景</td>
+<td><code>#060a0f</code></td>
+<td>最深层，几乎纯黑</td>
+</tr>
+<tr>
+<td>画布背景</td>
+<td><code>#060a0f</code></td>
+<td>同页面背景，无分隔感</td>
+</tr>
+<tr>
+<td>卡片背景</td>
+<td><code>#0b1118</code></td>
+<td>比画布稍亮</td>
+</tr>
+<tr>
+<td>选中卡片背景</td>
+<td><code>#0f1f35</code></td>
+<td>带蓝调的深色</td>
+</tr>
+<tr>
+<td>面板/侧栏背景</td>
+<td><code>#0b1118</code> 或 <code>#060a0f</code></td>
+<td>与卡片同层或更深</td>
+</tr>
+<tr>
+<td>分组标题区背景</td>
+<td><code>rgba(0,0,0,0.3)</code></td>
+<td>在卡片内的深色标题</td>
+</tr>
+</tbody></table>
+<h3>1.2 板卡类型颜色（TYPE_COLOR）</h3>
+<p>每种板卡类型有专属主色，用于边框、标题背景、连线、高亮等所有与该类型相关的视觉元素。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>色值</th>
+<th>色名参考</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PSR</td>
+<td><code>#7c3aed</code></td>
+<td>紫色</td>
+</tr>
+<tr>
+<td>BCU</td>
+<td><code>#0891b2</code></td>
+<td>青蓝色</td>
+</tr>
+<tr>
+<td>CLU</td>
+<td><code>#059669</code></td>
+<td>绿色</td>
+</tr>
+<tr>
+<td>IEU</td>
+<td><code>#2563eb</code></td>
+<td>蓝色</td>
+</tr>
+<tr>
+<td>EXU</td>
+<td><code>#d97706</code></td>
+<td>琥珀色</td>
+</tr>
+<tr>
+<td>SEU</td>
+<td><code>#dc2626</code></td>
+<td>红色</td>
+</tr>
+<tr>
+<td>NICCard</td>
+<td><code>#db2777</code></td>
+<td>粉红色</td>
+</tr>
+<tr>
+<td>BMC</td>
+<td><code>#4b5563</code></td>
+<td>灰色</td>
+</tr>
+</tbody></table>
+<h3>1.3 节点类型颜色（NODE_COLOR）</h3>
+<p>I²C 拓扑节点的芯片小图标用色。</p>
+<table>
+<thead>
+<tr>
+<th>节点类型</th>
+<th>色值</th>
+<th>色名参考</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>anchor</td>
+<td><code>#6b7280</code></td>
+<td>中灰</td>
+</tr>
+<tr>
+<td>hisport</td>
+<td><code>#0891b2</code></td>
+<td>青蓝</td>
+</tr>
+<tr>
+<td>i2c_bus</td>
+<td><code>#0284c7</code></td>
+<td>蓝</td>
+</tr>
+<tr>
+<td>i2c_mux</td>
+<td><code>#7c3aed</code></td>
+<td>紫</td>
+</tr>
+<tr>
+<td>eeprom</td>
+<td><code>#d97706</code></td>
+<td>琥珀</td>
+</tr>
+<tr>
+<td>connector</td>
+<td><code>#16a34a</code></td>
+<td>绿</td>
+</tr>
+<tr>
+<td>smc</td>
+<td><code>#ec4899</code></td>
+<td>品红</td>
+</tr>
+<tr>
+<td>cpld</td>
+<td><code>#f59e0b</code></td>
+<td>黄</td>
+</tr>
+<tr>
+<td>chip</td>
+<td><code>#64748b</code></td>
+<td>深灰蓝</td>
+</tr>
+<tr>
+<td>jtag</td>
+<td><code>#94a3b8</code></td>
+<td>浅灰蓝</td>
+</tr>
+</tbody></table>
+<h3>1.4 连线颜色</h3>
+<table>
+<thead>
+<tr>
+<th>连接类型</th>
+<th>色值</th>
+<th>线型</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>I²C 管理总线（PSR→各板）</td>
+<td><code>#0ea5e9</code></td>
+<td>虚线 dashed</td>
+</tr>
+<tr>
+<td>Hisport（PCIe + I²C侧带）</td>
+<td><code>#3b82f6</code></td>
+<td>实线 solid + 双轨</td>
+</tr>
+<tr>
+<td>Hisport（PCIe↔OCP）</td>
+<td><code>#60a5fa</code></td>
+<td>实线 solid</td>
+</tr>
+<tr>
+<td>PCIe CEM↔UBC（存储）</td>
+<td><code>#f97316</code></td>
+<td>实线 solid</td>
+</tr>
+<tr>
+<td>PCIe CEM（网卡，IEU侧）</td>
+<td><code>#ec4899</code></td>
+<td>实线 solid</td>
+</tr>
+<tr>
+<td>OCP↔PCIe（网卡，EXU侧）</td>
+<td><code>#a78bfa</code></td>
+<td>实线 solid</td>
+</tr>
+</tbody></table>
+<h3>1.5 文字颜色</h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>色值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主文字</td>
+<td><code>#e2e8f0</code></td>
+</tr>
+<tr>
+<td>次级文字/标签</td>
+<td><code>#94a3b8</code></td>
+</tr>
+<tr>
+<td>禁用/说明文字</td>
+<td><code>#64748b</code></td>
+</tr>
+<tr>
+<td>强调/高亮文字</td>
+<td><code>#ffffff</code></td>
+</tr>
+<tr>
+<td>警示/错误</td>
+<td><code>#f87171</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>二、卡片结构规范</h2>
+<h3>2.1 展开视图 BoardNode 卡片</h3>
+<pre><code>┌─────────────────────────────────────────┐  ← border: 1px solid {typeColor}44（未选中）
+│ 标题行: 类型徽章 | 板卡名称 | 操作按钮  │    border: 1px solid {typeColor}（选中）
+│ ──────────────────────────────────────  │  ← 分隔线
+│ 描述文字（可选）                         │
+│                                          │
+│ MiniBusDiagram                          │  ← I²C 总线小图
+│  ┌─────────────────────────────────┐    │
+│  │ I2c_1 总线行                    │    │
+│  │ [SMC][EEPROM][CONN][CONN]       │    │
+│  │ I2c_2 总线行                    │    │
+│  │ [SMC]                           │    │
+│  └─────────────────────────────────┘    │
+│                                          │
+│ BusinessConnector 列表（若有）           │
+└─────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>卡片宽度</strong>：<code>BOARD_W = 260px</code></li>
+<li><strong>最小高度</strong>：<code>BOARD_H = 180px</code>，实际由内容撑开</li>
+<li><strong>圆角</strong>：<code>borderRadius: 8px</code></li>
+<li><strong>阴影（未选中）</strong>：<code>0 2px 8px rgba(0,0,0,0.4)</code></li>
+<li><strong>阴影（选中）</strong>：<code>0 0 16px {typeColor}55</code></li>
+<li><strong>Cursor</strong>：可拖拽时 <code>grab</code>，选中操作时 <code>pointer</code></li>
+</ul>
+<h3>2.2 分组视图 GroupCard 卡片</h3>
+<p>与 BoardNode 结构类似，但有以下差异：</p>
+<ul>
+<li>宽度：<code>GROUP_W = 250px</code></li>
+<li>标题区：类型徽章 + 板卡名称（下拉）+ 数量角标（多板时）</li>
+<li>内部显示：当前激活板卡的 MiniBusDiagram</li>
+</ul>
+<h3>2.3 标题区徽章</h3>
+<pre><code>┌────────────────────────────────┐
+│ [BCU] BC83AMDA ▾  ×3          │  ← [类型徽章] 名称▾（下拉）  ×N（多板时）
+└────────────────────────────────┘
+</code></pre>
+<ul>
+<li>类型徽章：<code>{typeColor}22</code> 背景，<code>{typeColor}</code> 文字，<code>borderRadius: 3px</code>，<code>padding: 1px 5px</code>，<code>fontSize: 9px</code></li>
+<li>名称：<code>fontSize: 11px</code>，<code>fontWeight: 600</code></li>
+<li>下拉箭头 ▾：<code>fontSize: 7px</code>，<code>color: #64748b</code>，紧跟名称后</li>
+<li>数量角标 ×N：<code>fontSize: 9px</code>，<code>color: {typeColor}99</code>，右侧对齐</li>
+</ul>
+<hr>
+<h2>三、节点芯片图标规范</h2>
+<h3>3.1 普通芯片图标</h3>
+<pre><code>┌──────────┐
+│ 节点类型  │  高度: 16px
+│ 缩写名称  │  宽度: 22px（connector 为 24px）
+└──────────┘
+</code></pre>
+<ul>
+<li>普通节点：<code>22×16px</code>，<code>borderRadius: 3px</code>，背景色 = <code>NODE_COLOR[type] + &#39;33&#39;</code>（20%透明度），边框 <code>1px solid NODE_COLOR[type]</code></li>
+<li>connector 节点：<code>24×14px</code>，<code>borderRadius: 7px</code>（胶囊形）</li>
+</ul>
+<h3>3.2 SMC 节点</h3>
+<p>SMC 是板卡的管理核心，在图标右上角有一个绿色小圆点：</p>
+<pre><code>[SMC] ← 右上角绿点 (width:5px, height:5px, borderRadius:50%, background:#22c55e)
+</code></pre>
+<h3>3.3 软件叠加标记</h3>
+<p>当 <code>showSoft=true</code> 时，在芯片图标右上角叠加：</p>
+<ul>
+<li><strong>Scanner 引用</strong>：<code>🟢 N</code>（N 为引用该芯片的 Scanner 数）</li>
+<li><strong>FRU 绑定</strong>：<code>🟡 FRU</code></li>
+</ul>
+<hr>
+<h2>四、连线渲染规范</h2>
+<h3>4.1 bezier 曲线参数</h3>
+<p>连线从源卡片右侧中点出发，到目标卡片左侧中点结束：</p>
+<pre><code>path d = `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`
+</code></pre>
+<p>控制点 x：<code>cx1 = x1 + (x2-x1)*0.5</code>，<code>cx2 = x1 + (x2-x1)*0.5</code></p>
+<h3>4.2 连线宽度</h3>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>strokeWidth</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>默认</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>hover</td>
+<td>2.5</td>
+</tr>
+<tr>
+<td>I²C 虚线</td>
+<td>1（dasharray: 4 3）</td>
+</tr>
+</tbody></table>
+<h3>4.3 Hisport 双轨渲染（sharedI2C=true）</h3>
+<p>同一物理连接渲染两条平行线：</p>
+<ul>
+<li>上轨（PCIe）：<code>color</code> 色，偏移 -2px</li>
+<li>下轨（I²C侧带）：<code>#0ea5e9</code>（I²C蓝），偏移 +2px</li>
+<li>hover 时两轨同时高亮</li>
+</ul>
+<h3>4.4 SVG 图层管理</h3>
+<pre><code>z-index 层叠关系：
+画布背景 (z:0)
+板卡卡片 (position:absolute, z:10)
+连线 SVG (position:absolute, z:20)
+  ├── SVG 容器：pointerEvents: none（穿透到卡片）
+  └── &lt;g&gt; 元素：pointerEvents: all（保留连线交互）
+工具栏/面板 (z:30+)
+</code></pre>
+<hr>
+<h2>五、交互规范</h2>
+<h3>5.1 拖拽</h3>
+<ul>
+<li>触发：在卡片任意位置按住鼠标（排除 <code>button/input/select/textarea</code>）</li>
+<li>拖拽时：<code>cursor: grabbing</code></li>
+<li>区分拖拽和点击：<code>draggedRef.current</code>，mousemove 设为 true，mousedown 重置为 false，onClick 判断后决定是否触发 <code>onSelect</code></li>
+</ul>
+<h3>5.2 缩放</h3>
+<ul>
+<li>触发：滚轮事件</li>
+<li>范围：<code>0.15×</code> 到 <code>2.5×</code></li>
+<li>锚点：鼠标当前位置（保持鼠标下方内容不动）</li>
+</ul>
+<h3>5.3 高亮/选中</h3>
+<ul>
+<li><strong>高亮</strong>（搜索/筛选触发）：非高亮卡片 <code>opacity: 0.2</code></li>
+<li><strong>选中</strong>（点击触发）：边框加亮 <code>1px solid {typeColor}</code>，加发光阴影</li>
+<li>可同时有高亮状态和选中状态</li>
+</ul>
+<h3>5.4 Tooltip</h3>
+<p>连线 hover 时显示 tooltip，包含：连线标签（如 &quot;Hisport (PCIe + I²C侧带)&quot;）+ 两端板卡类型名称。</p>
+<hr>
+<h2>六、排版规范</h2>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>fontSize</th>
+<th>fontWeight</th>
+<th>color</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>应用标题</td>
+<td>13px</td>
+<td>700</td>
+<td>#e2e8f0</td>
+</tr>
+<tr>
+<td>卡片板卡名</td>
+<td>11px</td>
+<td>600</td>
+<td>#e2e8f0</td>
+</tr>
+<tr>
+<td>类型徽章</td>
+<td>9px</td>
+<td>500</td>
+<td>{typeColor}</td>
+</tr>
+<tr>
+<td>总线标签</td>
+<td>9px</td>
+<td>500</td>
+<td>#94a3b8</td>
+</tr>
+<tr>
+<td>芯片图标文字</td>
+<td>7–8px</td>
+<td>400</td>
+<td>NODE_COLOR[type]</td>
+</tr>
+<tr>
+<td>说明文字/描述</td>
+<td>10px</td>
+<td>400</td>
+<td>#64748b</td>
+</tr>
+<tr>
+<td>角标/次要</td>
+<td>9px</td>
+<td>400</td>
+<td>{typeColor}99</td>
+</tr>
+</tbody></table>
+<p><strong>字体</strong>：系统字体栈，不指定特定字体，优先 monospace 风格的系统字体（适合工程工具）。</p>
+<hr>
+<p><em>最后更新：2026-04 | 项目：openUBMC Studio</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

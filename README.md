@@ -8,14 +8,14 @@
 
 本仓从 [Cinnnnnnndy/BMC](https://github.com/Cinnnnnnndy/BMC/tree/555c7e4c36aacc1abb186b7009392c2401ed0959) 延续开发。以共同快照 `555c7e4` 为比较基线。上游已实现工程加载、拓扑编辑、传感器和事件配置、仿真与出包。原有设计系统、设计审查、知识空间和日志解析资料归入上游参考。
 
-charlottezhuang97-jpg 在 BMC-explore 中整理了[原有工作台分析](docs/现有工作台基线分析.md)与[竞品研究](docs/竞品库/README.md)，新增[客户与商业生态](BMC-探索/产品战略-客户与商业生态.html)、工作地图及[配置画布原型](BMC-探索/csr-ai-workbench/index.html)。以进风温度配置为例，用户从任务进入对话，通过画布定位对象、处理门限冲突、确认差异，再选择验证与交付方式。拓扑连线参考了上游的多连线示例。
+charlottezhuang97-jpg 在 BMC-explore 中整理了[原有工作台分析](BMC-探索/阅读资料/现有工作台基线与体验假设.html)与[竞品研究](BMC-探索/阅读资料/竞品库目录.html)，新增[客户与商业生态](BMC-探索/产品战略-客户与商业生态.html)、工作地图及[配置画布原型](BMC-探索/csr-ai-workbench/index.html)。以进风温度配置为例，用户从任务进入对话，通过画布定位对象、处理门限冲突、确认差异，再选择验证与交付方式。拓扑连线参考了上游的多连线示例。
 
-以下两项设计均由 charlottezhuang97-jpg 完成，曾误推到上游 BMC 仓库，随后在上游撤销。
+以下两项设计均由 charlottezhuang97-jpg 完成。
 
-| 设计成果 | 贡献范围 | 本仓提交 | 上游误推与撤销 |
-| --- | --- | --- | --- |
-| [SMC 偏移量联动原型](web-app/public/smc-offset/index.html) | 新增独立原型，支持编码与解码顺序切换、32 位字段联动核对 | `e38b28f` | `8251356` → `870efb0` |
-| [产品欢迎页改版](web-app/public/welcome.html) | 基于上游框架按开发者角色重组流程、新增常用功能侧栏，后续精简 Agent 工作台并调整视觉 | `0d25ede` | `d6cd748` → `09f0b42` |
+| 设计成果 | 贡献范围 | 本仓提交 |
+| --- | --- | --- |
+| [SMC 偏移量联动原型](web-app/public/smc-offset/index.html) | 新增独立原型，支持编码与解码顺序切换、32 位字段联动核对 | `e38b28f` |
+| [产品欢迎页改版](web-app/public/welcome.html) | 基于上游框架按开发者角色重组流程、新增常用功能侧栏，后续精简 Agent 工作台并调整视觉 | `0d25ede` |
 
 设计中心默认统计本仓新增和改造条目，上游参考与本地草稿单独列出。
 

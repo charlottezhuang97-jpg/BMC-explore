@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作台数据结构 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>现有工作台数据结构速览</h1>
+<h2>核心实体</h2>
+<table>
+<thead>
+<tr>
+<th>实体</th>
+<th>代码位置</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HardwareProject</code></td>
+<td><code>web-app/src/data/projects.ts</code></td>
+<td>整机项目身份、版本、进度、摘要和根 SR 路径</td>
+</tr>
+<tr>
+<td><code>CSRDocument</code></td>
+<td><code>web-app/src/types.ts</code></td>
+<td>一个 CSR 文档的版本、单元、管理拓扑和 Objects</td>
+</tr>
+<tr>
+<td><code>ManagementTopology</code></td>
+<td><code>web-app/src/types.ts</code></td>
+<td>Anchor、Bus、Chip、Connector 的管理链路</td>
+</tr>
+<tr>
+<td><code>BoardTopologyModel</code></td>
+<td><code>web-app/src/types.ts</code></td>
+<td>将 CSR 转换为板卡、设备、连接器和关联线</td>
+</tr>
+<tr>
+<td><code>AgentTask</code></td>
+<td><code>web-app/src/components/AgentTerminal.tsx</code></td>
+<td>关键词、任务、工具轨迹、输出、结果和关联视图</td>
+</tr>
+<tr>
+<td><code>PaneNode</code> / <code>TabEntry</code></td>
+<td><code>web-app/src/App.tsx</code></td>
+<td>多 Tab、多 Pane 的工作区布局状态</td>
+</tr>
+</tbody></table>
+<h2>状态分类</h2>
+<ul>
+<li>工程状态：当前项目、当前文件名、是否脏数据。</li>
+<li>CSR 状态：已加载、未加载、修改、保存/下载。</li>
+<li>任务状态：运行中、完成、失败。</li>
+<li>页面状态：当前活动 Tab、分屏比例、AI 面板、终端 Dock。</li>
+<li>环境状态：BMC 可达数、SSH、Docker、问题数等状态栏摘要。</li>
+</ul>
+<h2>关键关系</h2>
+<pre><code class="language-text">HardwareProject → rootSrPath → CSRDocument
+CSRDocument → ManagementTopology + Objects
+AgentTask → viewId → 关联功能页
+当前工程 → 可用能力提示 → 活动栏/更多菜单
+</code></pre>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

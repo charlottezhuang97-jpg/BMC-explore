@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>板卡、器件与整机告警设计走查 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>阶段二 · 设计审查 —— 板卡/器件/整机告警配置（Demo 精调产物）</h1>
+<blockquote>
+<p>范围：对阶段一 Demo 精调后落地的<strong>硬件适配告警配置</strong>三层界面做<strong>设计审查 + 优化点发现</strong>。
+按用户要求：<strong>只做设计审查与优化点发现</strong>，不做接入交付、不出 UX Spec、本轮不改代码。
+审查基准：PTO 设计系统（<code>pto-*.css</code> token）+ 项目硬约束（<code>CLAUDE.md</code>）+ 阶段一设计简报
+（<code>docs/board-config-pto-optimize-demo-prompt.md</code>）。方法：代码约束审计（token/圆角/字号/描边/焦点/emoji）+ 浏览器实测视觉走查。</p>
+<p>审查对象（本轮新增/精调）：</p>
+<ul>
+<li><code>AlarmConfigView.vue</code>（告警流：对象→传感器→事件节点图 + 连线 + hover 高亮 + <code>＋新增</code>浮窗）</li>
+<li><code>TopologyView.vue</code> 板卡配置面板（详情/告警 tab、本板器件列表、器件模式）</li>
+<li><code>ChassisOverview.vue</code>（整机总览）</li>
+<li><code>alarmStore.ts</code> / <code>srSeed.ts</code>（共享 store + <code>.sr</code> 全量导入）—— 数据行为，设计影响间接</li>
+</ul>
+</blockquote>
+<hr>
+<h2>一、总体评估</h2>
+<p>精调后三层（器件 ⊂ 板卡 ⊂ 整机）架构清晰、同源一致（共享 store），且由真实 <code>.sr</code> 驱动。
+<strong>新建/精调的界面在 PTO 合规度上明显优于历史资产</strong>：token 化配色、圆角词汇表、面型图标、三级按钮、焦点环、
+<code>＋新增</code>浮窗、panel-shell 卡片语言基本到位（详见合规表）。主要问题集中在 <strong>3 类</strong>：
+① 新组件 <code>ChassisOverview</code> 的可访问性与字号有零星欠账；② 竖向告警流在「多传感器对象」下的<strong>空间效率与视觉平衡</strong>仍可提升；
+③ 精调后的干净面板与<strong>历史 hw-tree 侧栏/右键菜单</strong>并置，后者的旧蓝调残留与越界圆角/字号形成<strong>新旧断层</strong>。</p>
+<hr>
+<h2>二、优化点（按优先级）</h2>
+<h3>🔴 P0 · 应修（一致性/可访问性硬伤）</h3>
+<p><strong>F1 · <code>ChassisOverview</code> 无焦点环（键盘不可见）</strong></p>
+<ul>
+<li>证据：<code>ChassisOverview.vue</code> <code>:focus-visible</code> = 0 处；<code>.cp-close</code>（<code>all: unset</code>）与 <code>.cov-row</code>（hover 态）均无键盘可见焦点。</li>
+<li>对比：<code>AlarmConfigView</code> 有 14 处焦点环、<code>topology.css</code> pp-tab/dev-item 有环。整机面板成为唯一「键盘导航黑洞」。</li>
+<li>优化：为 <code>.cp-close</code>、可交互行补 <code>:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring) }</code>，与其余面板对齐。</li>
+</ul>
+<p><strong>F2 · 派生「系统状态 System」器件详情「可监控量」为空</strong></p>
+<ul>
+<li>证据：<code>TopologyView.vue:258</code> 派生器件 <code>quantities: []</code> → 器件详情 tab「可监控量」字段渲染空值。</li>
+<li>优化：<code>.sr</code> 派生器件的可监控量应从其 cfgs 反推（如 <code>离散状态</code>），或字段为空时隐藏该行（避免空标签）。</li>
+</ul>
+<h3>🟡 P1 · 建议优化（体验/视觉效率）</h3>
+<p><strong>F3 · 竖向告警流：多传感器对象下左列留白 + 平衡</strong></p>
+<ul>
+<li>现象（实测 System 对象 5 传感器）：监控对象节点为左列垂直居中的小卡，随传感器增多，其上下留白拉大；
+一屏「对象列」信息密度偏低。</li>
+<li>优化候选：① 对象节点改为<strong>该组顶部的通栏头</strong>（真正竖向：对象在上、其传感器在下），连线走短竖向；
+② 或保留左置但<strong>顶对齐 + sticky</strong>，长列滚动时对象名常驻；③ 左列宽度按对象名自适应收窄。</li>
+</ul>
+<p><strong>F4 · 整机「各板告警覆盖」表 8/10 行为空（<code>— —</code>）</strong></p>
+<ul>
+<li>现象：10 块板中仅 ExpBoard_1 有 <code>.sr</code>，其余 8 行全 <code>— —</code>，表体空重。</li>
+<li>优化：<strong>已配置置顶 + 未配置折叠/淡化</strong>；或表头给「已配置 N/共 M」摘要，未配置默认收起可展开。</li>
+</ul>
+<p><strong>F5 · 整机统计数字字号越界 PTO 字阶</strong></p>
+<ul>
+<li>证据：<code>ChassisOverview.vue:107</code> <code>.stat-n: 18px</code>；PTO 字阶为 14/16/20/28，无 18。</li>
+<li>优化：改 <code>20px</code>（title-md）或 <code>--font-size-title-sm 16px</code>，与字阶统一。</li>
+</ul>
+<p><strong>F6 · 告警工具条上下文与面板头重复</strong></p>
+<ul>
+<li>现象：告警 tab 顶部「来自拓扑 ExpBoard_1 · EXU」与面板头「板卡配置 / ‹器件名」信息重叠，窄面板里占一行。</li>
+<li>优化：窄面板内弱化/去除工具条的板卡重述，仅保留「＋新增」；或把来源并入面板头副标题。</li>
+</ul>
+<p><strong>F7 · 严重度中间档（Major = warning↔danger 55% 混色）辨识度</strong></p>
+<ul>
+<li>现象：Major 呈 warning 与 danger 之间的橙红过渡，快速扫视时与 warning（预警）区分度偏弱。</li>
+<li>优化：引入一档专用中间色 token（如 <code>--ark-orange-600</code>），或加非色编码（图标/字重）辅助分级。</li>
+</ul>
+<h3>🟢 P2 · 相邻资产/收尾（非本次告警范围，但并置可见）</h3>
+<p><strong>F8 · 历史 hw-tree 侧栏 / 右键菜单 与新面板断层</strong></p>
+<ul>
+<li>证据：<code>TopologyView.vue</code> 侧栏（约 675–1030 行）仍带<strong>旧蓝调 fallback</strong>（<code>var(--token, #6b7498/#98a0b8/#c3c9de/#e6e8ef)</code>）、
+<strong>越界圆角</strong> 4px×5、<strong>sub-11px 字体</strong> 10/10.5px×9；<code>topology.css:312</code> 右键菜单 4px 圆角。</li>
+<li>影响：这些区域与已清洗的 PTO 面板并置，蓝调/小字/小圆角的断层在同屏可见。</li>
+<li>优化：按阶段一 C1/C8/C9 同法清 fallback、圆角/字号归阶梯（属「收尾对齐」，可安排在告警定稿后统一做）。</li>
+</ul>
+<p><strong>F9 · 竖向连线在密集对象下的观感</strong></p>
+<ul>
+<li>现象：对象→多传感器的贝塞尔扇出在长列下线条较多。属可接受，但可选<strong>降权</strong>（更细/更淡）或对超过 N 条时改「竖脊 + 短支」。</li>
+</ul>
+<hr>
+<h2>三、PTO / CLAUDE.md 合规检查表（本轮新增/精调面）</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>AlarmConfigView</th>
+<th>板卡/器件面板(TopologyView 新增段)</th>
+<th>ChassisOverview</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>配色全 token（无裸 hex）</td>
+<td>✅</td>
+<td>✅（新增段）；侧栏旧段 ❌(F8)</td>
+<td>✅</td>
+<td>新面型达标</td>
+</tr>
+<tr>
+<td>圆角走 PTO 词汇表</td>
+<td>✅</td>
+<td>✅（新增段）；侧栏/菜单 ❌(F8)</td>
+<td>✅</td>
+<td>新面型达标</td>
+</tr>
+<tr>
+<td>字号 ≥11 / 走字阶</td>
+<td>✅</td>
+<td>侧栏旧段 ❌(F8)</td>
+<td>⚠️ 18px 越界(F5)</td>
+<td>F5/F8</td>
+</tr>
+<tr>
+<td>面型图标 · 无 emoji</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>达标</td>
+</tr>
+<tr>
+<td>三级按钮体系</td>
+<td>✅</td>
+<td>✅</td>
+<td>n/a（只读面板）</td>
+<td>达标</td>
+</tr>
+<tr>
+<td><code>:focus-visible</code> 焦点环</td>
+<td>✅ 14 处</td>
+<td>✅ pp-tab/dev-item/chassis-entry</td>
+<td>❌ 0 处(F1)</td>
+<td>F1</td>
+</tr>
+<tr>
+<td>多填充少描边</td>
+<td>✅（表单件保留必要边）</td>
+<td>✅</td>
+<td>✅（仅壳描边）</td>
+<td>达标</td>
+</tr>
+<tr>
+<td>卡片语言（panel-shell/圆角卡）</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>达标</td>
+</tr>
+<tr>
+<td>状态覆盖（空/hover/选中/禁用）</td>
+<td>✅</td>
+<td>✅</td>
+<td>⚠️ 无焦点态(F1)</td>
+<td>F1</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>四、结论与建议下一步</h2>
+<ul>
+<li><strong>精调产物设计质量整体达标</strong>，可进入下阶段；<strong>阻断项仅 F1（整机面板焦点环）与 F2（空字段）</strong>，改动极小、建议先修。</li>
+<li>P1（F3–F7）为体验打磨，建议按 F4→F6→F3→F5→F7 的性价比顺序择机做。</li>
+<li>P2（F8）是历史资产的收尾对齐，建议在告警交互定稿后，用阶段一同一套 C1/C8/C9 手法统一清理，避免反复。</li>
+<li>本审查未覆盖：接入交付、UX Spec、CSR 往返保真（按用户约定不在本轮范围）。</li>
+</ul>
+<blockquote>
+<p>需要我把 F1/F2 这两个 P0 直接改掉（改动很小），或继续把某几条 P1/P2 落地，告诉我即可。</p>
+</blockquote>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

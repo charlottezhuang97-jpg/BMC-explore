@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D 可视化技术与交互对比 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>3D 视图实现经验：开源库、模型库与引用方法</h1>
+<blockquote>
+<p>适用范围：<code>web-app/src/sim/IsoCanvas.tsx</code> 及 <code>serverData.ts</code>（TaiShan 200 2280 服务器 BMC 拓扑仿真视图）。</p>
+<p>本文档沉淀当前代码里<strong>已经在用</strong>的开源库、引用方式、模型构造技法，以及多轮改图中形成的工作方法，供后续新增板卡 / 调整布局时直接复用。</p>
+</blockquote>
+<hr>
+<h2>1. 技术栈与依赖清单</h2>
+<p><code>web-app/package.json</code> 中与 3D 视图直接相关的依赖：</p>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>版本</th>
+<th>角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>three</code></td>
+<td>^0.183</td>
+<td>WebGL 渲染底座（几何 / 材质 / 纹理 / 光照 / 着色器）</td>
+</tr>
+<tr>
+<td><code>@react-three/fiber</code></td>
+<td>^8.18</td>
+<td>React 声明式包装 three.js，提供 <code>&lt;Canvas&gt;</code>、<code>useFrame</code>、<code>useThree</code></td>
+</tr>
+<tr>
+<td><code>@react-three/drei</code></td>
+<td>^9.122</td>
+<td>开源组件库（Helpers / Controls / Abstractions）</td>
+</tr>
+<tr>
+<td><code>@types/three</code></td>
+<td>^0.183</td>
+<td>TypeScript 类型</td>
+</tr>
+<tr>
+<td><code>zustand</code></td>
+<td>^5</td>
+<td>选中态 / 状态覆盖 / 总线高亮（<code>simStore.ts</code>）</td>
+</tr>
+<tr>
+<td><code>react</code> / <code>react-dom</code></td>
+<td>^18</td>
+<td>宿主</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>重要</strong>：项目内所有 3D 元件均用 <code>@react-three/fiber</code> 的 JSX 声明式写法；不使用 <code>THREE.Scene</code> 命令式树。任何新建 mesh 都应该用 JSX 标签 (<code>&lt;mesh&gt;</code>, <code>&lt;boxGeometry&gt;</code>, <code>&lt;meshStandardMaterial&gt;</code> 等)。</p>
+</blockquote>
+<hr>
+<h2>2. 开源库引用方式</h2>
+<h3>2.1 <code>@react-three/fiber</code></h3>
+<pre><code class="language-ts">import { Canvas, useFrame, useThree } from &#39;@react-three/fiber&#39;;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>用法</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&lt;Canvas&gt;</code></td>
+<td>根容器；开启阴影、色调映射、DPR 自适应</td>
+<td><code>IsoCanvas.tsx:2161</code></td>
+</tr>
+<tr>
+<td><code>useFrame((state, delta) =&gt; …)</code></td>
+<td>每帧回调：LED 呼吸、风扇旋转、虚线滚动、error 脉动</td>
+<td>贯穿各 Mesh 组件</td>
+</tr>
+<tr>
+<td><code>useThree()</code></td>
+<td>拿到 <code>camera</code>，用于响应 <code>sim:resetCamera</code> 自定义事件</td>
+<td><code>CameraResetHandler</code></td>
+</tr>
+</tbody></table>
+<p><code>&lt;Canvas&gt;</code> 推荐配置（已落地）：</p>
+<pre><code class="language-tsx">&lt;Canvas
+  camera={{ position: [18, 14, 18], fov: 45 }}
+  shadows
+  gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18 }}
+  dpr={[1, 2]}
+  onCreated={({ gl }) =&gt; { gl.shadowMap.type = THREE.PCFSoftShadowMap; }}
+/&gt;
+</code></pre>
+<h3>2.2 <code>@react-three/drei</code></h3>
+<pre><code class="language-ts">import {
+  OrbitControls, Html, Environment,
+  RoundedBox, Text, Edges,
+} from &#39;@react-three/drei&#39;;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Helper</th>
+<th>已使用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&lt;OrbitControls&gt;</code></td>
+<td>相机轨道：<code>enableDamping</code>、<code>minPolarAngle</code>/<code>maxPolarAngle</code> 限制俯仰避免穿地、<code>target=[0,0.8,0]</code> 锁视中心</td>
+</tr>
+<tr>
+<td><code>&lt;Environment preset=&quot;city&quot; /&gt;</code></td>
+<td>HDR 环境贴图，给金属（IHS、金手指、风扇框）提供真实反射</td>
+</tr>
+<tr>
+<td><code>&lt;Html&gt;</code></td>
+<td>2D 标签 pill（组件英文名 + 状态点），跟随 3D 位置但用 CSS 排版</td>
+</tr>
+<tr>
+<td><code>&lt;RoundedBox&gt;</code></td>
+<td>CPU IHS、BMC SoC IHS —— 比 <code>&lt;boxGeometry&gt;</code> 多一层倒角，真实感显著提升</td>
+</tr>
+<tr>
+<td><code>&lt;Text&gt;</code></td>
+<td>丝印 / 激光刻字：Kunpeng 920、HiSilicon…、BMC SoC、FLASH、BMC —— 避免纹理贴图写字的烦恼</td>
+</tr>
+<tr>
+<td><code>&lt;Edges&gt;</code></td>
+<td>薄线高亮物体轮廓（BMC 卡四周），让产品照感增强</td>
+</tr>
+</tbody></table>
+<h3>2.3 three.js 原生</h3>
+<pre><code class="language-ts">import * as THREE from &#39;three&#39;;
+</code></pre>
+<p>项目中已经用到的 three 原语：</p>
+<ul>
+<li><strong>几何</strong>：<code>BoxGeometry</code>、<code>PlaneGeometry</code>、<code>CylinderGeometry</code>、<code>RingGeometry</code>、<code>CircleGeometry</code>（含 <code>segments=3</code> 画三角标记）、<code>TubeGeometry</code>、<code>ExtrudeGeometry</code>（风扇叶片 Bezier 曲线拉伸）、<code>EdgesGeometry</code>。</li>
+<li><strong>材质</strong>：<code>MeshStandardMaterial</code>（默认 PBR，所有元件主体）、<code>MeshBasicMaterial</code>（不受光，用于 ring bevel、轮廓辅助）、<code>ShaderMaterial</code>（总线虚线动效）、<code>shadowMaterial</code>（只接阴影的地面）、<code>lineBasicMaterial</code>（选中轮廓、产品边）。</li>
+<li><strong>纹理</strong>：<code>CanvasTexture</code> —— 动态生成 PCB、HDD 标签、蜂窝通风口。</li>
+<li><strong>光照</strong>：<code>ambientLight</code>、<code>directionalLight</code>（含 <code>shadow-mapSize</code> / <code>shadow-camera-*</code> 裁剪）、<code>pointLight</code>（总线高亮辉光）。</li>
+<li><strong>向量 / 曲线</strong>：<code>Vector3</code>、<code>CurvePath</code>、<code>LineCurve3</code>、<code>Shape</code>、<code>Color</code>。</li>
+</ul>
+<hr>
+<h2>3. 模型构造技法清单（可复用&quot;模型库&quot;）</h2>
+<p>以下技法均已在 <code>IsoCanvas.tsx</code> 中落地，可直接复制 / 参数化复用。</p>
+<h3>3.1 PCB 板：双层贴花</h3>
+<pre><code class="language-tsx">{/* 1. 主 PCB 盒体 —— 深绿色基底 */}
+&lt;mesh castShadow receiveShadow&gt;
+  &lt;boxGeometry args={[w, dh, d]} /&gt;
+  &lt;meshStandardMaterial color=&quot;#1a2416&quot; roughness={0.85} metalness={0.10} envMapIntensity={0.5} /&gt;
+&lt;/mesh&gt;
+{/* 2. 顶面 plane —— 用 createPCBTexture() 生成的 canvas texture 叠加走线、焊盘、过孔 */}
+&lt;mesh position={[0, dh/2 + 0.002, 0]} rotation={[-Math.PI/2, 0, 0]}&gt;
+  &lt;planeGeometry args={[w - 0.04, d - 0.04]} /&gt;
+  &lt;meshStandardMaterial map={pcbTex} transparent opacity={0.94} /&gt;
+&lt;/mesh&gt;
+</code></pre>
+<p>要点：</p>
+<ul>
+<li><strong>两层不要直接共面</strong>：顶层 plane 垫高 <code>+0.002</code> 避免 Z-fighting。</li>
+<li>贴花是 <code>CanvasTexture</code>（<code>createPCBTexture(seed)</code>）：铜走线、SMD 焊盘、过孔、接地铜面全靠 2D canvas 画，成本低、可由 <code>seededRng</code> 生成不同板子。</li>
+<li><code>envMapIntensity=0.5</code> 让阻焊漆有轻微反光但不抢戏。</li>
+</ul>
+<h3>3.2 带金手指的插卡（PCIe / BMC Card）</h3>
+<pre><code class="language-tsx">{/* 金手指 —— 金属感 metalness=0.95、roughness=0.08、envMapIntensity=1.6 */}
+&lt;mesh position={[w/2 - 0.02, -dh/2 + 0.08, 0]}&gt;
+  &lt;boxGeometry args={[0.08, 0.14, d * 0.88]} /&gt;
+  &lt;meshStandardMaterial color=&quot;#d4a85a&quot; metalness={0.95} roughness={0.08} envMapIntensity={1.6} /&gt;
+&lt;/mesh&gt;
+{/* 防呆缺口 —— 黑色 box 切一刀 */}
+&lt;mesh position={[w/2 - 0.02, -dh/2 + 0.08, 0]}&gt;
+  &lt;boxGeometry args={[0.10, 0.16, 0.20]} /&gt;
+  &lt;meshStandardMaterial color=&quot;#05070a&quot; roughness={0.9} /&gt;
+&lt;/mesh&gt;
+</code></pre>
+<h3>3.3 芯片（SoC / BMC / DRAM）</h3>
+<ul>
+<li><strong>三层堆叠</strong>：substrate（暗色 FR-4）→ die package（黑色环氧）→ IHS（<code>&lt;RoundedBox&gt;</code> 金属银）。</li>
+<li><strong>翅片散热</strong>：7 条薄 box（<code>0.04 × 0.10 × 宽度</code>），间距 0.18。</li>
+<li><strong>丝印文字</strong>：<code>&lt;Text&gt;</code> + <code>outlineWidth=0.004</code>、<code>outlineColor=&quot;#101216&quot;</code> 在深色表面压一圈描边才读得清。</li>
+</ul>
+<h3>3.4 DDR5 DIMM（细化版）</h3>
+<ul>
+<li>PCB 分两半（中间留防呆缺口）。</li>
+<li>金手指分段：模拟真实 DDR5 的分组 pin。</li>
+<li>前后各 8 颗 DRAM：前 8 颗可见，后 8 颗用 <code>&lt;boxGeometry&gt;</code> 翻面放置。</li>
+<li>白色 label 贴纸：<code>&lt;Text&gt;</code> 或 0.005 厚的 <code>planeGeometry</code> + 白材质。</li>
+<li>插槽：黑色底座 + 两侧带拨杆的锁扣（<code>&lt;RoundedBox&gt;</code> + 旋转）。</li>
+<li>位置计算：<code>groupZfrac = [-0.86, -0.28, +0.28, +0.86]</code> 乘以 <code>d/2</code> —— <strong>用分数定位，板宽一变 DIMM 自动跟随</strong>。</li>
+</ul>
+<h3>3.5 连接器：RJ45 / VGA / 排针</h3>
+<table>
+<thead>
+<tr>
+<th>连接器</th>
+<th>构造要点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>RJ45 MGMT</strong></td>
+<td>黑色外壳 box + 中央黑色 jack 开口 + 两颗 LED（绿/黄，<code>emissive</code> + <code>useFrame</code> 心跳）</td>
+</tr>
+<tr>
+<td><strong>VGA DE-15</strong></td>
+<td>蓝色外壳 box + 银色金属护盾 plane（<code>metalness=0.88</code>）</td>
+</tr>
+<tr>
+<td><strong>2×N 调试排针</strong></td>
+<td>循环 <code>Array.from({length:10})</code>，用 <code>col=pi%2, row=pi/2</code> 铺成 2×5 金色 pin（<code>color=&quot;#c8a040&quot;</code>, <code>metalness=0.9</code>）+ 黑色 header 底座</td>
+</tr>
+</tbody></table>
+<h3>3.6 风扇（可动）</h3>
+<pre><code class="language-ts">// ── 几何缓存 ──
+const _fanBladeGeoCache = new Map&lt;string, THREE.ExtrudeGeometry&gt;();
+function getFanBladeGeo(r: number) {
+  const shape = new THREE.Shape();
+  shape.moveTo(…); shape.bezierCurveTo(…); // 叶片轮廓
+  return new THREE.ExtrudeGeometry(shape, { depth: …, bevelEnabled: false });
+}
+
+// ── 组件内 ──
+useFrame(() =&gt; {
+  const spd = effStatus === &#39;offline&#39; ? 0 : effStatus === &#39;error&#39; ? 0.008 : 0.055;
+  if (blade0Ref.current) blade0Ref.current.rotation.y += spd;
+  if (blade1Ref.current) blade1Ref.current.rotation.y -= spd; // 反向旋转
+});
+</code></pre>
+<p>注意：几何体 <strong>缓存在模块级 <code>Map</code></strong>，避免每次渲染重新计算。</p>
+<h3>3.7 CPU 裸片（无散热片）</h3>
+<p>层次从下到上：LGA 金色 pad → FR-4 substrate → 周围 SMD 电容小黑块 → <code>&lt;RoundedBox&gt;</code> IHS（镍镀色 <code>#c4c6cc</code>, <code>metalness=0.92</code>）→ <code>&lt;Text&gt;</code> 激光刻字 → 三角定位标记（<code>&lt;circleGeometry args={[r, 3]}/&gt;</code>）。</p>
+<h3>3.8 总线走线：虚线动画管</h3>
+<ul>
+<li><code>CurvePath&lt;Vector3&gt;</code> 串若干 <code>LineCurve3</code> 形成<strong>硬直角折线</strong>（不走 Catmull-Rom，避免软化）。</li>
+<li><code>TubeGeometry(curvePath, segs*10, radius, 5)</code> 作为 pipe。</li>
+<li><strong>自定义 <code>ShaderMaterial</code></strong> 用 <code>uv.x</code> 沿管长 0→1 做 <code>fract</code> 运算画虚线，<code>useFrame</code> 每帧 <code>uniforms.uOffset -= 0.018</code> 制造&quot;流动&quot;效果。</li>
+<li>端点放两个 <code>&lt;boxGeometry&gt;</code> + <code>emissive</code> 作为连接块。</li>
+</ul>
+<h3>3.9 InstancedMesh：PSU 通风孔</h3>
+<pre><code class="language-ts">const meshRef = useRef&lt;THREE.InstancedMesh&gt;(null);
+// 8 × 20 = 160 个孔 —— 若用 160 个 &lt;mesh&gt; 会卡，InstancedMesh 用单次 drawcall
+</code></pre>
+<h3>3.10 状态视觉系统</h3>
+<ul>
+<li><strong><code>statusEmissive(effStatus)</code></strong> 返回 <code>{color, intensity}</code>；在材质上设置 <code>emissive</code>。</li>
+<li><strong><code>error</code> 脉动</strong>：<code>useFrame</code> 里 <code>emissiveIntensity = 0.1 + 0.2 * |sin(t * 2π)|</code>。</li>
+<li><strong>LED 心跳</strong>：<code>(sin(t·2π)·0.5+0.5)·(sin(t·8π)·0.5+0.5)</code> 模拟 BMC 双脉冲。</li>
+<li><strong>选中轮廓</strong>：<code>&lt;StatusOutline&gt;</code> 用比物体大 <code>+0.07</code> 的 <code>EdgesGeometry</code> + <code>lineBasicMaterial</code> 呼吸。</li>
+<li><strong>offline</strong>：<code>opacity=0.38, transparent=true</code>。</li>
+</ul>
+<hr>
+<h2>4. 坐标系约定（全局规则）</h2>
+<pre><code class="language-ts">// IsoCanvas.tsx
+const CX = -6.5;   // 场景中心 X 偏移
+const CZ = -9;     // 场景中心 Z 偏移
+const g2wx = (gx) =&gt; gx + CX;      // grid X → world X
+const g2wy = (gz) =&gt; gz;            // grid Z (height) → world Y
+const g2wz = (gy) =&gt; gy + CZ;      // grid Y (depth)  → world Z
+</code></pre>
+<ul>
+<li><code>serverData.ts</code> 里 <code>grid</code> 用<strong>逻辑网格坐标</strong>（x=横向、y=纵深、z=高度）。</li>
+<li>换到世界：<strong>交换 y↔z</strong>（因为 three.js 的 Y 是高度），并用 <code>CX/CZ</code> 把整场景平移回原点 <code>(0,0,0)</code>。</li>
+<li>新增元件只需填 <code>grid.x/y/z</code> 和 <code>size.w/d/h</code>，渲染由 <code>ComponentMesh</code> 根据 <code>type</code> 派发到专属 Mesh 组件。</li>
+</ul>
+<h3>4.1 紧凑等距布局的算法</h3>
+<p>当前四大主体（BMC Card / Ext.Board / Main Board / Fans）采用<strong>统一 1.0 网格单位间距</strong>：</p>
+<ol>
+<li>选一个锚点（如 <code>base_board.grid.x = 1</code>）；</li>
+<li>向左逐个退位：<code>ext_board.grid.x = base_board.grid.x - ext_board.size.w - 1.0</code>；</li>
+<li>向右逐个前进：<code>fan.grid.x = base_board.grid.x + base_board.size.w + 1.0</code>；</li>
+<li>调整 <code>CX</code>：让 <code>(minX + maxX) / 2 + CX = 0</code>，视图保持中心。</li>
+</ol>
+<hr>
+<h2>5. 新增板卡 / 组件的落地清单</h2>
+<p><strong>每加一个新板卡，按以下顺序操作</strong>：</p>
+<ol>
+<li><p><strong><code>serverData.ts</code></strong>：</p>
+<ul>
+<li><code>ComponentType</code> 追加枚举（如 <code>BMC_CARD</code>）。</li>
+<li><code>HARDWARE_COMPONENTS</code> 追加一个对象：<code>id / type / label / labelEn / grid / size / busConnections / metrics / description</code>。</li>
+<li><code>busConnections[].connectorPos</code> 决定总线从元件哪一面（top/bottom/left/right）出来，影响总线走线。</li>
+</ul>
+</li>
+<li><p><strong><code>IsoCanvas.tsx</code></strong>：</p>
+<ul>
+<li>在 <code>PCB_MAT</code> 添加颜色参数（若是板卡类）：<code>{color, roughness, metalness}</code>。</li>
+<li>写一个 <code>XxxMesh({comp, isSelected, effStatus}: SpecProps)</code> 组件；优先复用 3.1–3.10 的构造块。</li>
+<li>在 <code>ComponentMesh</code> 的 dispatcher 增加分支：<code>{comp.type === &#39;XXX&#39; &amp;&amp; &lt;XxxMesh {...specProps} /&gt;}</code>。</li>
+<li>记得最后加一行 <code>&lt;StatusOutline w={w} dh={dh} d={d} isSelected={isSelected} effStatus={effStatus} /&gt;</code>。</li>
+</ul>
+</li>
+<li><p><strong>校验</strong>：</p>
+<ul>
+<li><code>npx tsc --noEmit</code> 无新增错误；</li>
+<li>Vite HMR 刷新（<code>web-app</code>，端口 5175）；</li>
+<li>肉眼确认位置、朝向、丝印文字、LED 状态切换（normal/warning/error/offline）均生效。</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2>6. 性能与坑位备忘</h2>
+<ol>
+<li><strong>几何缓存</strong>：重复使用的复杂 <code>ExtrudeGeometry</code> / <code>TubeGeometry</code> 一定要 <code>useMemo</code> 或模块级 <code>Map</code>，否则每帧重建。</li>
+<li><strong>材质 / 纹理释放</strong>：<code>useMemo</code> 创建 + <code>useEffect(() =&gt; () =&gt; tex.dispose(), [tex])</code> 清理，避免 WebGL 句柄泄漏。</li>
+<li><strong>阴影开销</strong>：<code>shadow-mapSize={[2048,2048]}</code> + <code>PCFSoftShadowMap</code> 已经是质量 / 性能折衷点；再高会掉帧。</li>
+<li><strong>InstancedMesh</strong>：数量 ≥ 数十个同形状小件时必用。</li>
+<li><strong>Z-fighting</strong>：同层贴花用 <code>±0.002</code> 微小偏移；丝印文字用 <code>+0.002</code>。</li>
+<li><strong>Text 字体加载</strong>：<code>&lt;Text&gt;</code> 默认字体是远程加载，首次渲染会闪。若要稳定，可预加载字体（<code>drei</code> 的 <code>preloadFont</code>）。</li>
+<li><strong><code>React.Ref&lt;THREE.Mesh&gt;</code> 类型转型</strong>：<code>&lt;RoundedBox ref={meshRef as unknown as React.Ref&lt;THREE.Mesh&gt;}&gt;</code>，因为 drei 对 ref 的类型偏紧。</li>
+<li><strong><code>useFrame</code> 忌用 setState</strong>：直接用 <code>ref.current.material.emissiveIntensity = …</code> 突变，不触发 React 重渲染。</li>
+</ol>
+<hr>
+<h2>7. 已经形成的视觉&quot;语言&quot;</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>颜色</th>
+<th>材质参数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>深色 PCB（Base/Ext）</td>
+<td><code>#1a2416</code> / <code>#1e2820</code></td>
+<td>rough 0.85 / metal 0.10</td>
+</tr>
+<tr>
+<td>BMC 卡 PCB（冷色）</td>
+<td><code>#112036</code></td>
+<td>rough 0.78 / metal 0.22</td>
+</tr>
+<tr>
+<td>Riser</td>
+<td><code>#2a2f3a</code></td>
+<td>rough 0.75 / metal 0.35</td>
+</tr>
+<tr>
+<td>金属 IHS / 护罩</td>
+<td><code>#c4c6cc</code> / <code>#8a8d94</code></td>
+<td>rough 0.28–0.34 / metal 0.82–0.92</td>
+</tr>
+<tr>
+<td>金手指</td>
+<td><code>#d4a85a</code></td>
+<td>rough 0.08 / metal 0.95 / envMap 1.6</td>
+</tr>
+<tr>
+<td>LGA 金脚</td>
+<td><code>#b8860b</code></td>
+<td>rough 0.12 / metal 0.95</td>
+</tr>
+<tr>
+<td>LED 绿</td>
+<td><code>#30ff80</code> emissive <code>#20ff80</code></td>
+<td>intensity 0.6–1.2</td>
+</tr>
+<tr>
+<td>LED 红（error）</td>
+<td><code>#ff3333</code></td>
+<td>intensity 脉动 0.3–0.95</td>
+</tr>
+<tr>
+<td>总线 POWER 黄 / I2C 蓝 / PCIE 紫 / SATA 橙 / USB 绿</td>
+<td>见 <code>BUS_COLORS</code></td>
+<td>ShaderMaterial 虚线</td>
+</tr>
+<tr>
+<td>背景 / 雾</td>
+<td><code>#0b0d14</code></td>
+<td>fog near=50 far=90</td>
+</tr>
+<tr>
+<td>环境贴图</td>
+<td><code>preset=&quot;city&quot;</code></td>
+<td>——</td>
+</tr>
+</tbody></table>
+<p>保持这套色板一致性 = 保持&quot;产品渲染照&quot;风格不翻车。</p>
+<hr>
+<h2>8. 与 TaiShan 200 2280 的真实对应</h2>
+<p>当前模型对应华为 TaiShan 200 2280 服务器拆解视图（参考资料 EDOC1100088652），对照关系：</p>
+<table>
+<thead>
+<tr>
+<th>仿真 ID</th>
+<th>真实部件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>cpu_0</code> / <code>cpu_1</code></td>
+<td>Kunpeng 920 5220 ×2（64 核，ARMv8.2，2.6 GHz）</td>
+</tr>
+<tr>
+<td><code>base_board</code></td>
+<td>主板（已旋转 90° 的纵向 compute 布局）</td>
+</tr>
+<tr>
+<td><code>ext_board</code></td>
+<td>2U 机箱左侧扩展背板（Riser1 / FlexIO1 PCIe）</td>
+</tr>
+<tr>
+<td><code>bmc_card</code></td>
+<td>独立 BMC 插卡（Huawei Hi1711 / Hi1710 等效 SoC）</td>
+</tr>
+<tr>
+<td><code>fan_0..3</code></td>
+<td>4 × 双转子热拔风扇模组</td>
+</tr>
+<tr>
+<td><code>psu_0..1</code></td>
+<td>冗余 CRPS PSU</td>
+</tr>
+<tr>
+<td><code>nvme_*</code></td>
+<td>前置 U.2 NVMe SSD（PCIe Gen4 ×4）</td>
+</tr>
+<tr>
+<td><code>nic_*</code></td>
+<td>OCP 3.0 NIC（4 × 25GbE SFP28）</td>
+</tr>
+<tr>
+<td>总线</td>
+<td>I2C 管理 / PCIe 数据 / Power / SATA / USB</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>9. 关键文件索引</h2>
+<ul>
+<li><code>web-app/src/sim/IsoCanvas.tsx</code> —— 所有 3D 渲染逻辑（~2200 行）。</li>
+<li><code>web-app/src/sim/serverData.ts</code> —— 组件数据表 + 总线注册表 + 颜色映射。</li>
+<li><code>web-app/src/sim/simStore.ts</code> —— zustand store：选中 / 状态覆盖 / 高亮。</li>
+<li><code>web-app/src/sim/isoMath.ts</code> —— 2D iso 相关数学（若走非 3D 回退视图时用到）。</li>
+</ul>
+<p>搜索约定：<code>IsoCanvas.tsx</code> 里<strong>每个主要段落都有 <code>// ─── 标题 ───</code> 的横线注释</strong>，按标题搜索即可跳到对应逻辑块。</p>
+<hr>
+<blockquote>
+<p>更新：2026-04-20　维护：本项目 3D 视图负责人</p>
+</blockquote>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

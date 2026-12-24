@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CSR 软硬件关联分析 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>openUBMC CSR 软硬件关联分析报告</h1>
+<blockquote>
+<p>分析范围：<code>vpd-main/vendor/openUBMC/</code> 目录下全部 66 个 CSR 文件（33 对板卡）
+分析时间：2026-04-05
+配套可视化：<code>web-app</code> → &quot;服务器软硬件关联网络&quot; 视图</p>
+</blockquote>
+<hr>
+<h2>1. CSR 文件格式概述</h2>
+<p>CSR（Component Self-description Record）是 openUBMC 使用的板卡自描述格式，每张板卡由两个 JSON 文件描述：</p>
+<table>
+<thead>
+<tr>
+<th>文件类型</th>
+<th>命名规则</th>
+<th>主要内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>硬件文件</td>
+<td><code>&lt;产品码&gt;_&lt;UID&gt;.sr</code></td>
+<td><code>ManagementTopology</code>（I²C 总线树）+ <code>Objects</code>（芯片/连接器配置）</td>
+</tr>
+<tr>
+<td>软件文件</td>
+<td><code>&lt;产品码&gt;_&lt;UID&gt;_soft.sr</code></td>
+<td><code>Objects</code>（组件/事件/传感器/FRU 定义）</td>
+</tr>
+</tbody></table>
+<h3>文件顶层结构</h3>
+<pre><code class="language-json">{
+  &quot;FormatVersion&quot;: &quot;3.00&quot;,
+  &quot;DataVersion&quot;: &quot;3.07&quot;,
+  &quot;Unit&quot;: { &quot;Type&quot;: &quot;IEU&quot;, &quot;Name&quot;: &quot;RiserCard_1&quot; },
+  &quot;ManagementTopology&quot;: {
+    &quot;Anchor&quot;: { &quot;Buses&quot;: [&quot;Hisport_0&quot;] },
+    &quot;Hisport_0&quot;: { &quot;Buses&quot;: [&quot;I2c_0&quot;] },
+    &quot;I2c_0&quot;: { &quot;Chips&quot;: [&quot;Eeprom_IEU&quot;], &quot;Buses&quot;: [&quot;PCA9545_ch0&quot;] }
+  },
+  &quot;Objects&quot;: {
+    &quot;Eeprom_IEU&quot;: { &quot;Address&quot;: 174, &quot;OffsetWidth&quot;: 2 },
+    &quot;Component_RiserCard&quot;: { &quot;Instance&quot;: &quot;${Slot}&quot;, &quot;Type&quot;: 255 },
+    &quot;Event_RiserCardReplaceMntr&quot;: { &quot;Component&quot;: &quot;#/Component_RiserCard&quot; }
+  }
+}
+</code></pre>
+<hr>
+<h2>2. 整机硬件架构</h2>
+<h3>2.1 板卡类型统计</h3>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>数量</th>
+<th>功能说明</th>
+<th>代表型号</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>PSR</strong></td>
+<td>1</td>
+<td>平台服务资源板（主控/BMC）</td>
+<td>S920X20</td>
+</tr>
+<tr>
+<td><strong>EXU</strong></td>
+<td>2</td>
+<td>扩展单元（系统管理扩展板）</td>
+<td>BC83SMMBD, BC83SMMBC</td>
+</tr>
+<tr>
+<td><strong>BCU</strong></td>
+<td>1</td>
+<td>CPU 板</td>
+<td>BC83AMDA</td>
+</tr>
+<tr>
+<td><strong>CLU</strong></td>
+<td>1</td>
+<td>风扇板</td>
+<td>BC83FDCA</td>
+</tr>
+<tr>
+<td><strong>IEU</strong></td>
+<td>15</td>
+<td>PCIe 扩展单元（Riser 卡）</td>
+<td>BC83PRU*/BC83PRV* 系列</td>
+</tr>
+<tr>
+<td><strong>SEU</strong></td>
+<td>10</td>
+<td>存储扩展单元（硬盘背板/M.2转接卡）</td>
+<td>BC83NHB*/BC83HBB*, BC83MSMA</td>
+</tr>
+<tr>
+<td><strong>NICCard</strong></td>
+<td>3</td>
+<td>网卡</td>
+<td>BC83ETHA/ETHB/ETHBA</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td><strong>33</strong></td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<h3>2.2 整机硬件对象统计</h3>
+<table>
+<thead>
+<tr>
+<th>对象类型</th>
+<th>总数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>芯片（Chip/EEPROM/SMC/LM75/CDR/PCA9xxx）</td>
+<td>~260</td>
+<td>I²C 可寻址设备，具有 Address 字段</td>
+</tr>
+<tr>
+<td>连接器（Connector/BusinessConnector）</td>
+<td>~120</td>
+<td>PCIe 插槽、背板接口等</td>
+</tr>
+<tr>
+<td>I²C MUX（PCA9545/PCA9555 通道）</td>
+<td>~54</td>
+<td>总线扩展，带 ChannelId</td>
+</tr>
+<tr>
+<td><strong>硬件对象合计</strong></td>
+<td><strong>434</strong></td>
+<td></td>
+</tr>
+</tbody></table>
+<h3>2.3 I²C 管理拓扑结构</h3>
+<p>每张板卡的 <code>ManagementTopology</code> 描述物理 I²C 总线树，遍历规则：</p>
+<pre><code>Anchor
+  └─ Hisport_0  (HiSpeed 主总线，连接到主板)
+       └─ I2c_0
+            ├─ Chips: [Eeprom_IEU]          (叶节点：芯片)
+            └─ Buses: [PCA9545_ch0]          (MUX 通道)
+                   └─ Chips: [Pca9555_GPIO]  (下级芯片)
+                   └─ Connectors: [PCIe_Slot_1]
+</code></pre>
+<hr>
+<h2>3. 软件层分析</h2>
+<h3>3.1 软件对象类型与统计</h3>
+<table>
+<thead>
+<tr>
+<th>对象类型</th>
+<th>前缀</th>
+<th>总数（估）</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Component</td>
+<td><code>Component_</code></td>
+<td>~150</td>
+<td>FRU 组件注册</td>
+</tr>
+<tr>
+<td>Event</td>
+<td><code>Event_</code></td>
+<td>~1800</td>
+<td>健康事件监控</td>
+</tr>
+<tr>
+<td>Scanner</td>
+<td><code>Scanner_</code></td>
+<td>~800</td>
+<td>I²C 寄存器扫描</td>
+</tr>
+<tr>
+<td>ThresholdSensor</td>
+<td><code>ThresholdSensor_</code></td>
+<td>~200</td>
+<td>阈值传感器</td>
+</tr>
+<tr>
+<td>DiscreteSensor</td>
+<td><code>DiscreteSensor_</code></td>
+<td>~50</td>
+<td>离散传感器</td>
+</tr>
+<tr>
+<td>FruData / Fru</td>
+<td><code>FruData_</code>, <code>Fru_</code></td>
+<td>~130</td>
+<td>FRU 数据绑定</td>
+</tr>
+<tr>
+<td>固件/诊断</td>
+<td><code>MCUFirmware_</code>, <code>Dft*</code></td>
+<td>~140</td>
+<td>MCU 固件、自诊断</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td><strong>~3273</strong></td>
+<td></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. 软硬件关联关系</h2>
+<h3>4.1 硬件→软件关联（共 1122 条）</h3>
+<p>软件对象通过 <code>#/ChipName</code> 指针引用硬件对象：</p>
+<pre><code class="language-json">&quot;Scanner_InletTemp&quot;: { &quot;Chip&quot;: &quot;#/Lm75_InletTemp&quot; },
+&quot;FruData_IEU&quot;:       { &quot;FruDev&quot;: &quot;#/Eeprom_IEU&quot; },
+&quot;MCUFirmware_1&quot;:     { &quot;RefChip&quot;: &quot;#/Chip_MCU1&quot; }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>关联类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scanner → Chip/SMC</td>
+<td>传感器读取 I²C 芯片寄存器</td>
+</tr>
+<tr>
+<td>FruData → Eeprom</td>
+<td>FRU 数据存储在 EEPROM</td>
+</tr>
+<tr>
+<td>MCUFirmware → MCU</td>
+<td>固件管理绑定 MCU 芯片</td>
+</tr>
+<tr>
+<td>SRUpgrade → Eeprom</td>
+<td>SR 升级存储芯片</td>
+</tr>
+</tbody></table>
+<h3>4.2 软件内部关联（共 344 条）</h3>
+<p>软件对象间通过 <code>#/SwObjectId</code> 互相引用：</p>
+<pre><code class="language-json">&quot;Event_RiserCardReplaceMntr&quot;: {
+  &quot;Component&quot;: &quot;#/Component_RiserCard&quot;,
+  &quot;Reading&quot;:   &quot;#/Scanner_RiserPres&quot;
+},
+&quot;Fru_IEU&quot;: { &quot;FruDataId&quot;: &quot;#/FruData_IEU&quot; }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>引用模式</th>
+<th>数量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Event → Component</td>
+<td>最多</td>
+<td>事件绑定到 FRU 组件</td>
+</tr>
+<tr>
+<td>Event → Event</td>
+<td>~260</td>
+<td>事件级联触发</td>
+</tr>
+<tr>
+<td>Fru → FruData</td>
+<td>~34</td>
+<td>FRU 状态绑定存储</td>
+</tr>
+<tr>
+<td>DftEeprom → FruData</td>
+<td>~32</td>
+<td>自诊断引用 FRU 数据</td>
+</tr>
+<tr>
+<td>Event → ThresholdSensor</td>
+<td>~9</td>
+<td>事件读取传感器阈值</td>
+</tr>
+</tbody></table>
+<h3>4.3 板卡间关联（共 23 条）</h3>
+<p>PSR 作为管理中枢，通过 UID 白名单机制维护全机槽位注册表：</p>
+<pre><code class="language-json">&quot;UnitConfiguration_IEU1&quot;: {
+  &quot;SlotType&quot;: &quot;IEU&quot;, &quot;SlotNumber&quot;: 1,
+  &quot;CompatibleBoardId&quot;: [&quot;00000001040302023945&quot;, ...]
+},
+&quot;Event_IEU1_UBNotPresent&quot;: {
+  &quot;RefUnit&quot;: &quot;#/UnitConfiguration_IEU1&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>PSR 管理目标</th>
+<th>槽位数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IEU（PCIe 扩展）</td>
+<td>10 个（IEU1-4, 11-14, 21-22）</td>
+</tr>
+<tr>
+<td>SEU（存储扩展）</td>
+<td>5 个</td>
+</tr>
+<tr>
+<td>EXU（系统扩展）</td>
+<td>1 个</td>
+</tr>
+<tr>
+<td>FlexIO（NIC）</td>
+<td>4 个</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. 关键板卡深度分析</h2>
+<h3>5.1 PSR — 平台服务资源板</h3>
+<ul>
+<li><strong>UID：</strong> <code>00000001040302023953</code></li>
+<li><strong>软件：</strong> 6 Component + 17 Event + 8 hw↔sw + 6 sw↔sw + <strong>22 板间关联</strong></li>
+<li><strong>特点：</strong> 全机唯一的槽位注册中心，每个扩展槽在此有 <code>UnitConfiguration_*</code> 记录</li>
+</ul>
+<h3>5.2 EXU — 扩展单元（最高关联密度）</h3>
+<ul>
+<li><strong>硬件：</strong> 13~14 芯片（3× SMC, 3× EEPROM, 2× PCA9545, 2× LM75, CPLD）</li>
+<li><strong>软件：</strong> 88~89 事件，16 传感器，~90 hw↔sw 关联（全机最高）</li>
+<li><strong>特点：</strong> <code>Smc_ExpBoardSMC</code> 单芯片承载数十个 Scanner，是全机最复杂的关联节点</li>
+</ul>
+<h3>5.3 IEU — PCIe 扩展单元（软件高度标准化）</h3>
+<ul>
+<li><strong>15 种型号：</strong> PCIe Gen4/5，X8/X16 各组合，部分含 TianChi 接口</li>
+<li><strong>软件层（所有型号一致）：</strong> 1 Component + 1 Event + 1 FruData + 1 Fru</li>
+<li><strong>特点：</strong> 硬件多样，软件标准化，体现接口规范化设计</li>
+</ul>
+<h3>5.4 SEU — 存储扩展单元</h3>
+<ul>
+<li>覆盖 2.5&quot;/3.5&quot; HDD 背板（2~24 盘位）和 M.2 转接卡</li>
+<li>BC83MSMA 含跨板 <code>PcieAddrInfo_SAS_*</code> 引用（唯一非 PSR 的板间关联）</li>
+</ul>
+<h3>5.5 NICCard — 网卡（3 种规格）</h3>
+<table>
+<thead>
+<tr>
+<th>型号</th>
+<th>规格</th>
+<th>特殊芯片</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BC83ETHA</td>
+<td>4×1GE</td>
+<td>LM75</td>
+</tr>
+<tr>
+<td>BC83ETHB</td>
+<td>2×25GE</td>
+<td>CDR5902L Retimer</td>
+</tr>
+<tr>
+<td>BC83ETHBA</td>
+<td>1×100GE</td>
+<td>CDR5902L Retimer</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. 全局统计汇总</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>数量</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>板卡总数</td>
+<td>33</td>
+</tr>
+<tr>
+<td>硬件对象总数</td>
+<td>434</td>
+</tr>
+<tr>
+<td>软件对象总数</td>
+<td>3273</td>
+</tr>
+<tr>
+<td>硬件↔软件关联</td>
+<td><strong>1122</strong></td>
+</tr>
+<tr>
+<td>软件↔软件关联</td>
+<td><strong>344</strong></td>
+</tr>
+<tr>
+<td>板卡间关联</td>
+<td><strong>23</strong></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>7. 设计规律总结</h2>
+<ol>
+<li><strong>自描述原则</strong>：每张板卡 CSR 文件自包含完整定义，无跨文件依赖</li>
+<li><strong>hw→sw 单向绑定</strong>：软件引用硬件，不反向，解耦稳定性与灵活性</li>
+<li><strong>PSR 中心化管理</strong>：全机唯一管理中枢，持有所有扩展槽注册表</li>
+<li><strong>IEU 标准化</strong>：15 种硬件变体，软件层完全一致</li>
+<li><strong>事件三层链路</strong>：传感器（Scanner）→事件（Event）→组件（Component）</li>
+<li><strong>CSR 运行时表达式</strong>：<code>${Slot}</code> 动态槽位绑定，<code>&lt;=/Obj.Field</code> 跨对象引用</li>
+</ol>
+<hr>
+<h2>8. 配套可视化说明</h2>
+<p><strong>服务器软硬件关联网络</strong>视图提供三层交互：</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>概览层</td>
+<td>33 张板卡分类展示，miniGraph 显示关联密度（白线=hw↔sw，绿虚线=sw↔sw）</td>
+</tr>
+<tr>
+<td>详情层·硬件↔软件</td>
+<td>两列对比，点击对象高亮关联集合</td>
+</tr>
+<tr>
+<td>详情层·软件↔软件</td>
+<td>Event→Component 等内部引用链分组列出</td>
+</tr>
+<tr>
+<td>详情层·板卡间</td>
+<td>跨板 UID 引用，显示目标板卡类型、名称、引用来源</td>
+</tr>
+</tbody></table>
+<hr>
+<p><em>本文档由 openUBMC CSR 拓扑编辑器分析生成 · 2026-04-05</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

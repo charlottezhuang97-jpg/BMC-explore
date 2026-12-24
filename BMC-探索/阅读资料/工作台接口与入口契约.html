@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作台接口与入口契约 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>现有工作台接口与入口契约</h1>
+<h2>用户入口</h2>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>载荷/状态</th>
+<th>去向</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>选择项目</td>
+<td><code>HardwareProject</code></td>
+<td>加载 root SR、设置当前工程、打开拓扑</td>
+</tr>
+<tr>
+<td>上传文件</td>
+<td><code>.sr/.json</code> 文本</td>
+<td>解析 CSR、设置文件名、打开拓扑</td>
+</tr>
+<tr>
+<td>欢迎页 Agent 输入</td>
+<td>文本命令</td>
+<td><code>postMessage({type:&#39;ai-run-agent&#39;, cmd})</code></td>
+</tr>
+<tr>
+<td>快捷能力按钮</td>
+<td>固定 Agent 命令</td>
+<td>AgentTerminal 任务匹配</td>
+</tr>
+<tr>
+<td>视图卡片/活动栏</td>
+<td><code>viewId</code></td>
+<td>打开 Tab 或分屏</td>
+</tr>
+<tr>
+<td>CSR 编辑保存</td>
+<td>当前 <code>CSRDocument</code></td>
+<td>VS Code <code>saveContent</code> 或下载文件</td>
+</tr>
+</tbody></table>
+<h2>Agent 消息契约</h2>
+<ul>
+<li><code>ai-run-agent</code>：把任务发送给父级工作台终端。</li>
+<li><code>ai-open-scenario</code>：任务完成后打开关联视图。</li>
+<li><code>ai-open-web</code>：在安装向导旁打开登录/密钥等页面。</li>
+<li><code>ai-open-history</code>：进入 Agent 历史。</li>
+<li><code>ai-close-panel</code>：关闭 AI 面板。</li>
+</ul>
+<h2>设计注意</h2>
+<p>当前入口契约的中心是 <code>viewId</code> 和命令字符串，而不是持久化的任务实体。Q4 如果优化任务流，需要补充任务 ID、当前阶段、前置条件、执行结果、失败原因、下一步和恢复入口。</p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMC 领域概念词典 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>概念词典 — openUBMC Studio 术语定义</h1>
+<blockquote>
+<p>本文档定义项目中出现的全部领域术语和工程术语。<br>使用方式：在新对话开始时把本文档喂给 AI，建立基础语境。</p>
+</blockquote>
+<hr>
+<h2>一、硬件系统术语</h2>
+<h3>BMC（Baseboard Management Controller）</h3>
+<p>底板管理控制器。服务器的&quot;神经中枢&quot;，独立于主 CPU 运行，负责硬件健康监控、固件更新、传感器采集、远程管理。本项目中 BMC 是核心管理视角——所有板卡都通过 I²C 管理总线向 BMC 上报。</p>
+<h3>PSR（Power Supply Regulator / 管理控制主板）</h3>
+<p>承载 BMC 芯片的主控板卡，是整个系统的管理中心。在拓扑视图中居于中心位置，通过 I²C 管理总线直连 BCU/CLU/EXU/SEU 板卡。<br><strong>注意</strong>：PSR → IEU 不是直连，这是已知约束之一。</p>
+<h3>BCU（Base Compute Unit / CPU 计算板）</h3>
+<p>承载 CPU 的核心计算板。通过 Hisport 接口向下连接 IEU 和 EXU 扩展卡。I²C 管理路径来自 PSR 直连。</p>
+<h3>CLU（Cooling Logic Unit / 风扇控制板）</h3>
+<p>风扇和散热管理板。I²C 管理路径来自 PSR 直连。</p>
+<h3>IEU（IO Expansion Unit / PCIe Riser 扩展卡）</h3>
+<p>插入 BCU Hisport 的扩展卡，提供 PCIe CEM（标准 PCIe 插槽）接口，用于连接 SEU 存储背板和 NICCard 网卡。<br><strong>特殊点</strong>：IEU 的 I²C 管理信号不是 PSR 直连，而是通过 BCU Hisport 的侧带信道（sideband）转发，这是与其他板卡最大的区别。</p>
+<h3>EXU（Expansion Unit / 扩展单元）</h3>
+<p>提供 PCIe/OCP 接口的扩展板。通过 BCU Hisport 连接。同时可连接 NICCard 和 SEU。</p>
+<h3>SEU（Storage Extension Unit / 存储背板）</h3>
+<p>用于安装 NVMe/SAS/SATA 硬盘的背板，通过 PCIe CEM 接口连接到 IEU 下行槽。分 NVMe 纯闪存版和 SAS/SATA 混合版。</p>
+<h3>NICCard（网卡）</h3>
+<p>以太网网卡，插入 IEU 或 EXU 的 PCIe CEM 槽。有 OCP 标准卡和普通 PCIe 卡两种形态。</p>
+<hr>
+<h2>二、接口与总线术语</h2>
+<h3>I²C（Inter-Integrated Circuit）</h3>
+<p>两线串行通信协议（SDA 数据线 + SCL 时钟线），用于连接低速管理芯片（SMC、EEPROM、传感器）。地址寻址，多设备挂在同一总线上。<br><strong>在本项目中的角色</strong>：所有板卡的管理信道，PSR/BMC 通过 I²C 监控和控制每块板卡上的芯片。</p>
+<h3>I²C MUX（I²C 多路复用器）</h3>
+<p>I²C 总线扩展芯片。当一条 I²C 总线要连接超过地址空间限制的设备时，通过 MUX 扩展出多个子总线，每个子通道可以有相同地址的设备。<br><strong>在拓扑图中</strong>：MUX 节点下挂多个 channel，每个 channel 是一条子 I²C 总线。</p>
+<h3>Hisport</h3>
+<p>CSR 平台专有的高速物理接口，连接 BCU 和 IEU/EXU。<strong>一根物理线缆同时承载两层信号</strong>：</p>
+<ol>
+<li>PCIe 数据面（高速，主要业务流量）</li>
+<li>I²C 侧带管理信道（低速，用于 IEU 的管理通信）</li>
+</ol>
+<p>这是&quot;双轨渲染&quot;的由来——在连线图中需要用两条平行线表达同一物理连接的两个语义层。</p>
+<h3>Sideband（侧带信道）</h3>
+<p>主数据通道（PCIe）之外的辅助信号通道，用于传输管理控制信息（I²C）。Hisport 的 I²C sideband 是 IEU 获得管理能力的唯一路径。</p>
+<h3>PCIe CEM（Card Electromechanical / PCIe 标准插槽）</h3>
+<p>标准 PCIe 机械和电气接口，IEU 和 EXU 对下提供 CEM 插槽，用于插 SEU 背板或 NICCard。</p>
+<h3>OCP（Open Compute Platform）</h3>
+<p>网卡的开放计算平台标准接口形态，与标准 PCIe 卡不同，通常比 PCIe 卡更短、更低功耗。</p>
+<h3>UBC（Upstream Bus Connector）</h3>
+<p>SEU 背板的上行接口连接器，对接 IEU 的下行 PCIe CEM 槽。</p>
+<hr>
+<h2>三、芯片与节点类型</h2>
+<h3>SMC（Smart Management Controller）</h3>
+<p>每块板卡上的管理微控制器，I²C 地址固定为 <strong>0x60</strong>。负责：板卡温度采集、电源状态上报、固件升级入口。<br><strong>标志性节点</strong>：<code>Smc_ExpBoardSMC</code>（每块板的 I²C_2 总线上，固定地址 0x60）是板卡被管理系统识别的&quot;身份证&quot;。</p>
+<h3>EEPROM</h3>
+<p>可电擦写只读存储器，存储板卡的 <strong>FRU（Field Replaceable Unit）</strong> 信息——序列号、制造商、型号、资产标签等。地址一般为 0xAE（174 dec）。</p>
+<h3>CPLD（Complex Programmable Logic Device）</h3>
+<p>可编程逻辑器件，通常通过 JTAG 接口编程，负责板卡上的低速逻辑控制（如电源时序、信号路由）。</p>
+<h3>Anchor（虚拟根节点）</h3>
+<p>I²C 拓扑树的虚拟起点，<code>parent = null</code>。所有 I²C 总线从 Anchor 出发，形成树形结构。Anchor 本身不对应实物芯片，是数据模型中的逻辑根节点。</p>
+<h3>Connector（连接器节点）</h3>
+<p>拓扑节点中的连接器类型，有两种语义：</p>
+<ol>
+<li><strong>内部连接器</strong>：板卡上的物理连接器，如 <code>Connector_Memory</code>（内存槽）</li>
+<li><strong>扩展连接器</strong>：<code>refConnector</code> 字段在 BusinessConnector 中引用此节点，建立拓扑层与业务层的桥接</li>
+</ol>
+<hr>
+<h2>四、数据与软件术语</h2>
+<h3>TopoNode（拓扑节点）</h3>
+<p>I²C 树中的单个节点数据对象，代表一个物理芯片、总线或连接器。是本项目最核心的数据单元。</p>
+<h3>BusinessConnector（业务连接器）</h3>
+<p>描述板卡对外业务接口（PCIe、OCP 等）的数据对象，区别于 TopoNode 的 I²C 视角。<code>direction</code> 字段区分上行（Upstream，插入上游）和下行（Downstream，提供给下游插入）。</p>
+<h3>refConnector</h3>
+<p>BusinessConnector 中的字段，值为 TopoNode 的 id，作为桥接字段，将业务层的接口语义与拓扑层的物理芯片节点关联起来。</p>
+<h3>SoftOverlay（软件叠加层）</h3>
+<p>板卡的软件视角数据，包含：</p>
+<ul>
+<li><code>fruData</code>：FRU 设备列表（id + 绑定的芯片节点）</li>
+<li><code>components</code>：软件组件定义</li>
+<li><code>scannerChips</code>：扫描器引用（哪些软件 Scanner 读取哪些芯片）</li>
+<li><code>eventCount</code> / <code>sensorCount</code>：软件事件和传感器数量</li>
+</ul>
+<h3>FRU（Field Replaceable Unit）</h3>
+<p>现场可更换单元。硬件管理术语，指可以在不关机的情况下热插拔更换的模块，通常有唯一的 EEPROM 存储身份信息。</p>
+<h3>Scanner</h3>
+<p>软件层概念，读取硬件传感器数据的采集程序。在软件叠加层可以看到每个 Scanner 引用了哪些芯片节点（<code>scannerChips</code>）。</p>
+<h3>HwBoard（板卡数据对象）</h3>
+<p>系统中对一块物理板卡的完整数据表示，包含：uid、name、type、desc、topoNodes（I²C 拓扑）、businessConnectors（业务接口）、soft（软件叠加）。</p>
+<hr>
+<h2>五、可视化工具术语</h2>
+<h3>InfiniteCanvas（无限画布）</h3>
+<p>支持平移（pan）和缩放（zoom）的画布容器，坐标系通过 <code>offset + scale</code> 变换，画布内元素使用绝对定位。</p>
+<h3>CVS（Canvas View State）</h3>
+<p>画布视图状态的缩写，记录当前视口的 <code>offset</code>、<code>scale</code>、筛选条件、高亮 uid 列表等，可序列化保存和恢复。</p>
+<h3>GroupCard（分组卡片）</h3>
+<p>分组视图中将同类型板卡合并显示为单张卡片，通过内联下拉切换同类型中的不同板卡。</p>
+<h3>BoardNode（板卡节点卡片）</h3>
+<p>展开视图中每块板卡的完整卡片，展示该板卡所有 I²C 拓扑节点（MiniBusDiagram）和业务连接器（BusinessConnector 列表）。</p>
+<h3>MiniBusDiagram（总线小图）</h3>
+<p>卡片内嵌的 I²C 总线可视化，以总线为行、芯片节点为格的网格布局，在有限空间内展示完整的 I²C 树结构。</p>
+<h3>ConnectionLines / ExpandedConnectionLines</h3>
+<p>SVG 层渲染的板间连线，分别对应分组视图和展开视图。使用 bezier 曲线，支持 hover tooltip 显示连线属性。<br><strong>重要</strong>：SVG 容器设置 <code>pointerEvents: none</code>，单个 <code>&lt;g&gt;</code> 元素设置 <code>pointerEvents: all</code>，确保连线可点击同时不阻挡卡片交互。</p>
+<hr>
+<p><em>最后更新：2026-04 | 项目：openUBMC Studio</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

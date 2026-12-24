@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设计师 AI 工作流复盘 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>体验设计师 × AI 工具探索实验 — 工作流总结与沉淀</h1>
+<blockquote>
+<p>项目背景：openUBMC Studio，一款面向 BMC 硬件工程师的 CSR 拓扑可视化编辑工具<br>实验角色：体验设计师作为产品主导，AI 作为实现伙伴，全程协作完成从概念到可运行 Demo 的完整链路<br>文档目的：从体验设计师视角提炼核心思路、可复用模式与可沉淀内容</p>
+</blockquote>
+<hr>
+<h2>一、核心思路：设计师持有&quot;为什么&quot;，AI 执行&quot;怎么做&quot;</h2>
+<p>这个实验最根本的发现是一个协作分工模型：</p>
+<pre><code>设计师  →  问题定义 · 判断标准 · 领域知识 · 迭代决策
+  ↕
+AI      →  代码实现 · 方案推演 · 细节填充 · 错误诊断
+</code></pre>
+<p>这不是&quot;让 AI 替代设计师写代码&quot;，而是<strong>设计师通过 AI 把设计意图直接转化为可运行产物</strong>，跳过了传统链路中的设计稿→评审→前端开发→联调的多个环节。</p>
+<h3>1.1 设计师在这个链路中的真正工作</h3>
+<ul>
+<li><strong>语境喂养</strong>：把领域知识（I²C 信号方向、Connector 的两种语义、PSR→IEU 不是直连等）精确告诉 AI，AI 才能生成正确的实现</li>
+<li><strong>视觉判断</strong>：通过截图反馈&quot;卡片遮挡&quot;&quot;箭头位置不对&quot;&quot;下拉要在名称旁边&quot;，AI 才知道要改什么</li>
+<li><strong>架构决策</strong>：决定是用 iframe 嵌入 Three.js 还是改造成 React 组件；决定用分组视图还是展开视图——这些判断 AI 不能独立做出</li>
+<li><strong>质量把关</strong>：识别&quot;SVG 层挡住了拖拽事件&quot;这类视觉上正确但交互上错误的情况，并能描述现象让 AI 诊断</li>
+</ul>
+<h3>1.2 AI 在这个链路中真正擅长的</h3>
+<ul>
+<li>把设计意图转化为具体实现（bezier 曲线双轨渲染、自适应高度估算、拖拽事件路由）</li>
+<li>在大型代码库中定位相关位置并做精确修改</li>
+<li>给出多种方案的权衡（比较 <code>pointerEvents: stroke</code> vs 整体透明化）</li>
+<li>快速实现复杂的 SVG/Canvas 交互，不需要设计师懂每个 API</li>
+</ul>
+<hr>
+<h2>二、工作流模式提炼</h2>
+<h3>模式 A：截图驱动的迭代精化</h3>
+<p><strong>触发条件</strong>：视觉效果或交互行为与预期不符时<br><strong>流程</strong>：</p>
+<pre><code>截图 → 描述&quot;哪里不对/我想要什么&quot; → AI 诊断并修改 → 再截图确认
+</code></pre>
+<p><strong>关键技巧</strong>：</p>
+<ul>
+<li>截图要聚焦到问题区域，而不是全屏截图</li>
+<li>描述时说&quot;现象&quot;而不是&quot;猜测原因&quot;（&quot;拖拽时画面在移动&quot;比&quot;stopPropagation 没生效&quot;更有效）</li>
+<li>允许多轮迭代，不要求 AI 一次做对</li>
+</ul>
+<p><strong>本项目案例</strong>：卡片遮挡问题经历了&quot;布局算法→高度估算→指针事件冲突&quot;三个层次的迭代，每一层都依赖截图反馈推动</p>
+<hr>
+<h3>模式 B：领域知识注入 → 精准生成</h3>
+<p><strong>触发条件</strong>：要实现一个具有领域特殊性的功能时（比如&quot;这根线实际上不是直连的&quot;）<br><strong>流程</strong>：</p>
+<pre><code>设计师提供领域知识（可以是口头描述、图示、文档片段）
+→ AI 将其转化为数据模型/视觉表达
+→ 设计师验证语义是否正确
+</code></pre>
+<p><strong>关键技巧</strong>：</p>
+<ul>
+<li>把隐性知识显性化：不只说&quot;加一条线&quot;，而是说清楚&quot;这根线承载 PCIe 和 I²C 两个信号，但是同一根物理线缆&quot;</li>
+<li>AI 生成的分析文档（如 I²C 连线分析.md）可以作为领域知识的沉淀，下次直接喂给 AI</li>
+</ul>
+<p><strong>本项目案例</strong>：BCU→IEU Hisport 双信号轨渲染、refConnector 桥接概念的可视化表达</p>
+<hr>
+<h3>模式 C：渐进式功能叠加</h3>
+<p><strong>触发条件</strong>：产品从 0 到 1 的构建阶段<br><strong>流程</strong>：</p>
+<pre><code>先做最简单可运行版本 → 截图确认视觉方向 → 加一个功能 → 确认 → 再加
+</code></pre>
+<p><strong>关键技巧</strong>：</p>
+<ul>
+<li>每次只加一个功能点，避免大范围重写带来的不可控性</li>
+<li>&quot;先跑起来&quot;比&quot;一次做完整&quot;更重要</li>
+<li>AI 每次修改后立刻验证，不要积累</li>
+</ul>
+<p><strong>本项目案例</strong>：硬件拓扑视图从静态布局→连线→hover tooltip→拖拽→高度自适应，按功能点逐步叠加</p>
+<hr>
+<h3>模式 D：复杂 Bug 的系统性诊断</h3>
+<p><strong>触发条件</strong>：一个 Bug 修了还出现，或者行为难以解释时<br><strong>流程</strong>：</p>
+<pre><code>描述&quot;我期望发生什么 vs 实际发生什么&quot;
+→ AI 提出假设 → 验证假设（eval/截图）→ 找到根因 → 修复
+</code></pre>
+<p><strong>本项目典型案例</strong>：</p>
+<ul>
+<li>拖拽卡片时画布在平移 → 怀疑 stopPropagation → 测试发现 SVG 层 <code>pointerEvents: all</code> 导致事件被 SVG 截获，不存在 <code>[data-board]</code> 祖先，guard 失效</li>
+</ul>
+<hr>
+<h2>三、可沉淀的内容类型</h2>
+<h3>3.1 Skill：可复用的 AI 提示词模板</h3>
+<p>以下是本项目实践中识别出的高价值 Skill 方向：</p>
+<h4>Skill-01：可交互数据可视化原型生成</h4>
+<pre><code>输入：数据结构描述 + 连接关系语义 + 视觉风格偏好
+输出：可运行的 React/SVG 可视化组件，含 hover/click 交互
+适用：拓扑图、关系图、流程图、架构图的快速原型
+</code></pre>
+<h4>Skill-02：设计规范提取与一致性修复</h4>
+<pre><code>输入：现有代码库（读取主要组件文件）
+输出：提炼出颜色系统、间距规律、字体层级、交互模式
+用途：确保新功能与已有设计语言一致；或为新项目建立规范
+</code></pre>
+<h4>Skill-03：截图 → 实现反向工程</h4>
+<pre><code>输入：目标界面截图 + 技术栈说明
+输出：还原该界面的代码实现，或分析其交互逻辑
+用途：竞品分析、快速仿制参考界面
+</code></pre>
+<h4>Skill-04：领域知识 → 可视化表达映射</h4>
+<pre><code>输入：领域概念描述（可以是口语化的）+ 已有可视化的截图
+输出：把新概念融入现有视觉体系的实现方案
+用途：专业工具设计（需要将行业概念准确表达为图形）
+</code></pre>
+<h4>Skill-05：交互 Bug 定位与修复</h4>
+<pre><code>输入：截图/录屏描述的现象 + 预期行为
+输出：根因分析 + 修复代码
+关键：让 AI 先提出假设，设计师判断假设是否符合实际，再实施修复
+</code></pre>
+<hr>
+<h3>3.2 SOP：标准操作流程</h3>
+<h4>SOP-01：AI 辅助 Demo 快速开发流程</h4>
+<pre><code>阶段 1 — 准备（1-2h）
+  □ 明确 Demo 目标：给谁看？验证什么假设？
+  □ 收集领域知识：业务规则、数据结构、专业术语
+  □ 确定技术栈：React/Vue/原生 HTML？有无现有代码库？
+  □ 收集视觉参考：截图、竞品、设计稿
+
+阶段 2 — 搭骨架（2-4h）
+  □ 让 AI 生成最简版本（数据能跑通、布局大致对）
+  □ 不追求细节，先验证数据流和交互流是否符合预期
+  □ 截图确认整体结构
+
+阶段 3 — 功能叠加（按功能点迭代）
+  □ 每次只做一个功能点
+  □ 功能完成后立刻截图/操作验证
+  □ 不合预期则描述现象让 AI 修改，而非自己修改代码
+
+阶段 4 — 细节打磨
+  □ 交互细节：hover、过渡、边界状态
+  □ 视觉细节：颜色一致性、间距、字体
+  □ 此阶段可以频繁使用截图驱动迭代
+
+阶段 5 — 沉淀
+  □ 整理领域知识文档（本次学到的行业概念）
+  □ 记录有效的提示词模式
+  □ 提交代码到版本库
+</code></pre>
+<h4>SOP-02：复杂 Bug 诊断流程</h4>
+<pre><code>1. 描述现象（不要猜原因）
+   → &quot;按住鼠标拖动时，画布在移动，而不是卡片在移动&quot;
+
+2. 让 AI 列出可能的原因（2-3 个假设）
+   → 假设 A：事件冒泡未被拦截
+   → 假设 B：cardDragRef 未被正确设置
+   → 假设 C：SVG 层拦截了鼠标事件
+
+3. 用最小代价验证假设
+   → eval 在浏览器中查看 DOM 属性
+   → 截图观察视觉状态
+
+4. 确认根因后再实施修复
+
+5. 修复后验证（原场景 + 相关场景）
+</code></pre>
+<hr>
+<h3>3.3 知识空间：结构化的领域上下文</h3>
+<p>本项目实践表明，<strong>把领域知识结构化存储</strong>是 AI 工具持续有效的关键。知识空间的形式：</p>
+<pre><code>知识空间/
+├── 概念词典.md          # 术语定义：I²C、Hisport、TopoNode、BusinessConnector...
+├── 数据模型.md          # 核心数据结构及字段含义
+├── 视觉规范.md          # 颜色映射、连线样式、图标含义
+├── 已知约束.md          # 业务规则：PSR→IEU 不是直连、Hisport 双信号...
+└── 历史决策.md          # 为什么这么设计（不是做了什么，是为什么）
+</code></pre>
+<p><strong>使用方式</strong>：每次新的对话开始时，把相关知识空间文档喂给 AI，让它&quot;进入上下文&quot;再开始工作。</p>
+<hr>
+<h3>3.4 风格上下文提取</h3>
+<p>本项目隐含了一套完整的视觉语言，应当显性化沉淀为<strong>设计 Token 文档</strong>：</p>
+<pre><code class="language-markdown">## 颜色系统
+- 背景层：#060a0f（画布）/ #0b1118（卡片）/ #0f1f35（选中卡片）
+- 板卡类型色：PSR #7c3aed / BCU #0891b2 / IEU #2563eb / SEU #dc2626 ...
+- 节点类型色：connector #16a34a / i2c_mux #7c3aed / eeprom #d97706 ...
+- 连线色：I²C虚线 #0ea5e9 / Hisport PCIe #3b82f6 / CEM #f97316 ...
+
+## 卡片结构规范
+- 边框：1px solid {typeColor}44（常态）/ {typeColor}（选中）
+- 圆角：8px
+- 阴影：0 2px 8px #00000066（常态）/ 0 0 16px {typeColor}55（选中）
+- 节点图标：22×16px，borderRadius 3px / connector 24×14px borderRadius 7px
+
+## 交互规范
+- 拖拽：整个卡片可拖，排除 button/input 等控件
+- 选中：单击选中，高亮该卡片及其关联连线
+- 悬停连线：crosshair cursor，tooltip 显示连线属性
+- 缩放：滚轮，0.15x - 2.5x
+</code></pre>
+<hr>
+<h3>3.5 可封装的组件模式</h3>
+<p>从本项目提炼出以下可独立复用的组件：</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>能力</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>InfiniteCanvas</strong></td>
+<td>平移+缩放+坐标变换，支持拖拽卡片</td>
+<td>任何需要无限画布的可视化</td>
+</tr>
+<tr>
+<td><strong>ConnectionLineSVG</strong></td>
+<td>bezier 连线，支持 hover/click tooltip，pointerEvents 穿透卡片</td>
+<td>关系图、拓扑图、流程图</td>
+</tr>
+<tr>
+<td><strong>DraggableCard</strong></td>
+<td>卡片拖拽，区分拖拽和点击，防止拖拽触发选中</td>
+<td>看板、节点编辑器</td>
+</tr>
+<tr>
+<td><strong>InlineDropdownName</strong></td>
+<td>名称位置的透明 select，箭头紧跟文字</td>
+<td>需要内联切换内容的卡片</td>
+</tr>
+<tr>
+<td><strong>MiniDiagram</strong></td>
+<td>在卡片内渲染小型树状/总线图</td>
+<td>详情卡片的结构预览</td>
+</tr>
+</tbody></table>
+<hr>
+<h3>3.6 Demo 开发工作流的核心洞察</h3>
+<h4>洞察 1：原型保真度的选择</h4>
+<p>AI 可以直接生成<strong>高保真可交互原型</strong>（而不是静态稿），这改变了设计师和工程师之间的沟通方式。设计师可以把可运行的 Demo 直接当作沟通工具，而不是设计稿。</p>
+<p><strong>带来的变化</strong>：</p>
+<ul>
+<li>从&quot;展示设计稿 → 工程师理解 → 实现&quot; 变为 &quot;展示可运行 Demo → 直接对齐&quot;</li>
+<li>Figma 原型的优先级下降，可运行代码的优先级上升</li>
+</ul>
+<h4>洞察 2：设计师的新核心能力</h4>
+<p>在 AI 时代，体验设计师需要建立的新能力不是&quot;会写代码&quot;，而是：</p>
+<ul>
+<li><strong>问题精确化</strong>：把模糊的体验问题转化为 AI 可以处理的精确描述</li>
+<li><strong>判断力</strong>：在 AI 给出多个方案时，判断哪个更符合设计意图</li>
+<li><strong>领域翻译</strong>：把业务/领域知识翻译成 AI 能理解的格式</li>
+<li><strong>结果验证</strong>：能够识别 AI 的实现是否真正解决了设计问题（而不只是&quot;跑起来了&quot;）</li>
+</ul>
+<h4>洞察 3：知识积累的复利效应</h4>
+<p>每次对话结束后沉淀的文档（分析材料文件夹中的 .md 文件）会形成知识资产，下一次工作时喂给 AI 可以大幅减少重新解释的成本。<strong>领域知识积累越多，AI 的输出质量越高，设计师需要校正的次数越少</strong>。</p>
+<hr>
+<h2>四、复杂图标与视觉生成的模式</h2>
+<p>本项目中大量 SVG 图标和缩略图是通过 AI 生成的（ProjectList 中各视图的 thumb 组件）。提炼出以下模式：</p>
+<h3>图标生成 Prompt 结构</h3>
+<pre><code>场景描述 + 配色约束 + 技术约束（SVG viewBox 尺寸）+ 要传达的语义
+
+示例：
+&quot;生成一个 160×100 的 SVG 缩略图，
+背景 #080812，表现服务器机箱的等轴测视图，
+蓝色调 (#3b82f6/#22d3ee)，
+要让人一眼看出这是 3D 可视化入口&quot;
+</code></pre>
+<h3>有效的约束组合</h3>
+<ul>
+<li><strong>语义优先</strong>：先说要传达什么，再说怎么画</li>
+<li><strong>颜色锚定</strong>：给出具体色值，而不是说&quot;蓝色&quot;</li>
+<li><strong>尺寸约束</strong>：SVG 的 viewBox 明确，避免比例问题</li>
+<li><strong>参考已有</strong>：说&quot;风格和其他卡片的缩略图一致&quot;，让 AI 保持一致性</li>
+</ul>
+<hr>
+<h2>五、下一步可以探索的方向</h2>
+<h3>短期（1-2 周）</h3>
+<ul>
+<li><input disabled="" type="checkbox"> 把设计 Token 文档正式写出来，作为项目的视觉规范</li>
+<li><input disabled="" type="checkbox"> 整理出 3-5 个最常用的 Prompt 模板，形成 Skill 卡片</li>
+<li><input disabled="" type="checkbox"> 建立&quot;知识空间&quot;文件夹，把各个分析 md 文件组织进去</li>
+</ul>
+<h3>中期（1-2 月）</h3>
+<ul>
+<li><input disabled="" type="checkbox"> 把 InfiniteCanvas + ConnectionLine + DraggableCard 抽象成独立的组件库</li>
+<li><input disabled="" type="checkbox"> 探索&quot;截图 → 设计规范提取&quot;的自动化流程（用 AI 读取截图，输出 Token 文档）</li>
+<li><input disabled="" type="checkbox"> 开发&quot;领域知识注入&quot;的标准化模板，用于新项目快速启动</li>
+</ul>
+<h3>长期（探索方向）</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>AI 驱动的设计系统</strong>：设计师维护语义层（颜色用途、组件语义），AI 负责实现层（具体色值、CSS）</li>
+<li><input disabled="" type="checkbox"> <strong>复杂数据可视化的提示词库</strong>：针对不同图形类型（拓扑、时序、层次、关系）建立专门的生成模板</li>
+<li><input disabled="" type="checkbox"> <strong>体验 QA 自动化</strong>：用 AI 对截图进行设计一致性检查（颜色、间距、字体是否符合规范）</li>
+</ul>
+<hr>
+<h2>六、从大型设计平台部门视角的沉淀机会</h2>
+<blockquote>
+<p>以上内容是从&quot;设计师个人&quot;视角的提炼。本章从<strong>大企业设计平台部门</strong>的角度思考：这个实验产生了哪些可以被组织层面沉淀、共享和规模化的内容。</p>
+</blockquote>
+<h3>6.1 可规模化的资产类型</h3>
+<h4>领域知识库（Domain Knowledge Base）</h4>
+<p>本项目的知识空间文档（概念词典、数据模型、已知约束、历史决策）代表了一类新型资产——<strong>结构化的领域上下文</strong>，专门为 AI 协作而组织。</p>
+<p>对设计平台部门的价值：</p>
+<ul>
+<li>新成员加入时，喂给 AI 即可快速&quot;进入状态&quot;，无需口口相传的知识转移</li>
+<li>不同产品线可以维护各自的领域知识库，形成组织级知识资产</li>
+<li>随项目迭代持续更新，形成知识复利</li>
+</ul>
+<p><strong>建议</strong>：建立&quot;知识库模板&quot;——每个新项目启动时，根据模板填写领域知识库的框架结构。</p>
+<hr>
+<h4>AI 协作 Skill 库</h4>
+<p>本项目识别的 Skill-01 到 Skill-05 是通用的提示词模式。对设计平台部门，可以建立：</p>
+<pre><code>设计平台 AI Skill 库
+├── 原型生成类 Skill（数据可视化、交互界面、图标生成）
+├── 设计规范类 Skill（从代码库提取 Token、规范一致性检查）
+├── 竞品分析类 Skill（截图→结构分析、交互还原）
+├── Bug 诊断类 Skill（现象描述→假设生成→验证→修复）
+└── 文档生成类 Skill（代码→注释、设计决策→文档）
+</code></pre>
+<p>每个 Skill 包含：触发条件、输入格式、提示词模板、预期输出示例、已知局限。</p>
+<hr>
+<h4>可复用组件包（Design Engineering Kit）</h4>
+<p>从本项目提炼的组件（InfiniteCanvas、ConnectionLineSVG、DraggableCard 等）有潜力成为设计平台的工程资产：</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>适用的产品类型</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>InfiniteCanvas</td>
+<td>任何需要无限画布的可视化工具（拓扑图、流程图、白板）</td>
+</tr>
+<tr>
+<td>ConnectionLineSVG</td>
+<td>关系图、架构图、流程编排工具</td>
+</tr>
+<tr>
+<td>DraggableCard</td>
+<td>看板、节点编辑器、布局工具</td>
+</tr>
+<tr>
+<td>MiniBusDiagram</td>
+<td>详情卡片内的结构预览、层次图</td>
+</tr>
+</tbody></table>
+<p><strong>建议</strong>：建立&quot;可视化组件 Storybook&quot;，每个组件附带 AI 生成的使用示例和 Prompt 模板（&quot;如何让 AI 帮你扩展这个组件&quot;）。</p>
+<hr>
+<h3>6.2 团队协作模式的升级</h3>
+<h4>从&quot;设计稿评审&quot;到&quot;Demo 评审&quot;</h4>
+<p>本实验表明，体验设计师可以直接产出<strong>可运行的高保真交互 Demo</strong>，这改变了设计-研发协作的接口形态：</p>
+<table>
+<thead>
+<tr>
+<th>传统模式</th>
+<th>AI 辅助模式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>设计师出 Figma 静态稿</td>
+<td>设计师出可运行 Demo</td>
+</tr>
+<tr>
+<td>研发理解设计意图（有损耗）</td>
+<td>研发直接参考 Demo 实现（损耗极小）</td>
+</tr>
+<tr>
+<td>反复联调细节</td>
+<td>Demo 即规格，可直接拿代码或对照实现</td>
+</tr>
+<tr>
+<td>设计稿与实现总有偏差</td>
+<td>Demo 本身就是实现，偏差为零</td>
+</tr>
+</tbody></table>
+<p><strong>对设计平台部门的建议</strong>：</p>
+<ul>
+<li>将&quot;AI 辅助 Demo 开发能力&quot;纳入设计师技能矩阵</li>
+<li>建立&quot;Demo 评审&quot;流程作为&quot;设计评审&quot;的补充或替代</li>
+<li>培训设计师&quot;如何把设计意图翻译成 AI 可执行的语言&quot;</li>
+</ul>
+<hr>
+<h4>AI 工作流集成到现有 Design Ops 流程</h4>
+<pre><code>现有流程节点          AI 介入机会
+──────────────────────────────────────────
+需求收敛              → AI 辅助竞品分析、用户场景梳理
+概念设计              → AI 生成视觉概念变体、快速原型
+设计评审              → AI 检查设计一致性（颜色/间距/组件用法）
+开发移交              → AI 生成标注文档、组件使用说明
+上线验证              → AI 对截图做设计还原度检查
+</code></pre>
+<hr>
+<h3>6.3 知识管理与度量</h3>
+<h4>沉淀效益度量</h4>
+<p>设计平台部门需要证明 AI 工作流的价值，建议追踪：</p>
+<table>
+<thead>
+<tr>
+<th>度量维度</th>
+<th>指标示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>速度</td>
+<td>从概念到可交互 Demo 的天数（对比传统）</td>
+</tr>
+<tr>
+<td>质量</td>
+<td>开发移交后的返工次数</td>
+</tr>
+<tr>
+<td>知识复用</td>
+<td>知识库被新项目引用的次数</td>
+</tr>
+<tr>
+<td>技能扩散</td>
+<td>使用 AI 协作工作流的设计师占比</td>
+</tr>
+</tbody></table>
+<h4>团队知识资产治理</h4>
+<ul>
+<li>建立&quot;知识库 Owner&quot;制度：每个产品线指定设计师负责维护其领域知识库</li>
+<li>季度&quot;知识库审查&quot;：删除过时约束、更新新决策</li>
+<li>跨产品线知识共享：定期分享&quot;这个 Skill 在我们产品线有效&quot;</li>
+</ul>
+<hr>
+<h3>6.4 设计平台的 AI 能力建设路径</h3>
+<pre><code>短期（1-3 月）：个人实践阶段
+  □ 5-10 名设计师参与 AI 辅助工作流实验
+  □ 收集有效的 Skill 和 SOP，形成团队共享库
+  □ 建立第一批项目的领域知识库
+
+中期（3-12 月）：团队规范化阶段
+  □ 将 AI 工作流纳入新人培训体系
+  □ 建立可视化组件工程套件（Design Engineering Kit）
+  □ 在设计评审中引入 Demo 评审机制
+  □ 建立 AI 工具使用的数据资产安全规范
+
+长期（1 年以上）：平台化阶段
+  □ 建立内部 AI 能力平台（Skill 库、知识库、组件库的统一入口）
+  □ 探索 AI 驱动的设计系统（设计师维护语义层，AI 负责实现层）
+  □ AI 辅助的用户研究分析和设计决策支持
+  □ 与工程团队共建 AI 辅助开发规范
+</code></pre>
+<hr>
+<h2>七、3D / 2.5D 场景带来的沉淀机会点</h2>
+<blockquote>
+<p>本项目的 3D 仿真视图（Three.js 等轴测服务器模型）和 2D 拓扑图的并存，开启了一个新的设计探索维度：<strong>当可视化进入三维空间后，沉淀的方式和机会点有哪些变化？</strong></p>
+</blockquote>
+<h3>7.1 3D/2.5D 视图的独特设计价值</h3>
+<h4>为什么硬件工具需要 3D 视图</h4>
+<p>2D 拓扑图回答的是&quot;板卡之间是什么关系&quot;，而 3D 视图回答的是&quot;这些东西在物理空间中怎么放&quot;：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>2D 拓扑图</th>
+<th>3D 仿真视图</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>信息类型</td>
+<td>逻辑连接关系</td>
+<td>物理空间关系</td>
+</tr>
+<tr>
+<td>用户心智</td>
+<td>系统工程师</td>
+<td>硬件工程师、客户展示</td>
+</tr>
+<tr>
+<td>主要交互</td>
+<td>点击/筛选/查询</td>
+<td>旋转/漫游/组件拆解</td>
+</tr>
+<tr>
+<td>核心价值</td>
+<td>理解架构</td>
+<td>感知实体、沟通展示</td>
+</tr>
+</tbody></table>
+<p><strong>设计机会</strong>：两个视图联动——在 2D 拓扑中点击板卡，3D 视图中对应的物理位置高亮；在 3D 中旋转到某个板卡，2D 拓扑中该板卡的连线展开。</p>
+<hr>
+<h3>7.2 3D/2.5D 场景中 AI 协作的特殊机会</h3>
+<h4>机会点 1：等轴测图标与缩略图生成</h4>
+<p>本项目中 ProjectList 的&quot;3D仿真&quot;入口卡片缩略图（等轴测服务器 SVG）是 AI 生成的，这开启了：</p>
+<ul>
+<li><strong>等轴测图标系统</strong>：为所有板卡类型生成等轴测风格的图标（如 BCU 板、IEU Riser、SEU 背板），在 3D 视图的 UI overlay 中使用</li>
+<li><strong>Prompt 模式</strong>：<code>等轴测视角 + 特定硬件形态 + 颜色约束 + SVG 输出</code> 是一个可沉淀的 Skill 类型</li>
+<li><strong>一致性挑战</strong>：不同形态的板卡需要保持同一视角、同一光源、同一风格——这需要在 Prompt 中精确描述&quot;等轴测参数&quot;</li>
+</ul>
+<p><strong>建议沉淀</strong>：建立&quot;等轴测 SVG 图标 Prompt 模板&quot;，包含视角参数（30° 倾角、120° 方位角）、光源方向、阴影参数、色调一致性要求。</p>
+<hr>
+<h4>机会点 2：3D 场景中的信息层级设计</h4>
+<p>3D 视图的信息密度控制比 2D 更难——物体在空间中遮挡彼此，视角变化时信息可读性变化剧烈。AI 可以辅助：</p>
+<ul>
+<li><strong>LOD（Level of Detail）设计</strong>：近处显示详细信息（型号、状态灯），远处简化为颜色块——AI 可以帮助生成不同 LOD 级别的组件</li>
+<li><strong>透明度策略</strong>：选中某板卡时，前方遮挡物自动透明化（X-Ray 模式）——AI 可以生成 Three.js 材质切换的实现代码</li>
+<li><strong>标注浮层</strong>：3D 中的 billboard 标签（始终面向相机）+ 引导线——AI 生成自适应相机角度的 label 组件</li>
+</ul>
+<hr>
+<h4>机会点 3：2D→3D 的数据模型复用与视角对齐</h4>
+<p>本项目已有结构化的 <code>HwBoard</code> 数据模型（含板卡类型、连接关系）。这套数据可以驱动 3D 场景：</p>
+<pre><code>HwBoard 数据 → 3D 场景生成规则
+─────────────────────────────────
+board.type     → 3D 模型选择（BCU 模型、IEU 模型...）
+board.uid      → 3D 对象命名（可双向联动）
+BOARD_CONNECTIONS → 3D 中的连线/光纤可视化
+soft.eventCount → 状态灯动画（正常=绿、告警=黄）
+</code></pre>
+<p><strong>AI 辅助机会</strong>：描述&quot;根据 <code>BOARD_CONNECTIONS</code> 数据，生成 Three.js 中板卡之间的光纤连线动画&quot;——AI 可以直接利用已有数据结构生成 3D 可视化逻辑。</p>
+<p><strong>建议沉淀</strong>：整理一份&quot;数据驱动 3D 场景&quot;的映射文档，定义 HwBoard 各字段到 Three.js 场景属性的对应关系。</p>
+<hr>
+<h4>机会点 4：3D 视图的交互模式 Prompt</h4>
+<p>3D 交互（旋转、平移、缩放、拆解动画、碰撞检测）的实现细节多、调参复杂，是 AI 辅助的高价值区：</p>
+<pre><code>可沉淀的 3D 交互 Skill：
+├── OrbitControls 参数调优（惯性、阻尼、角度限制）
+├── 对象选中 + Raycasting（点击 3D 对象触发 2D 联动）
+├── 爆炸图动画（Exploded View，按轴向展开各层板卡）
+├── 相机路径动画（Camera Path，漫游展示整机）
+└── 软阴影与环境光调优（让硬件模型看起来&quot;真实&quot;）
+</code></pre>
+<p>每个 Skill 包含：Three.js 代码框架 + 关键参数的调节建议 + 常见错误的诊断清单。</p>
+<hr>
+<h3>7.3 等轴测（2.5D）作为中间层的设计机会</h3>
+<p>等轴测视图介于 2D 和 3D 之间，有独特的设计优势：</p>
+<ul>
+<li>无透视变形，信息密度高，可读性优于真 3D</li>
+<li>可以用纯 SVG/Canvas 实现，不需要 WebGL（性能更好，可嵌入任何网页）</li>
+<li>技术栈门槛低，AI 辅助生成的成功率更高</li>
+</ul>
+<p><strong>本项目中的等轴测元素</strong>：ProjectList 的 ThreeDThumb 缩略图（等轴测服务器）是纯 SVG，AI 一次生成。</p>
+<p><strong>可以沉淀的等轴测 Skill</strong>：</p>
+<pre><code>输入：板卡或机箱的几何描述（长宽高、面板元素位置）
+输出：等轴测 SVG（30° 视角，三面可见，含阴影）
+用途：硬件文档配图、UI 中的产品缩略图、汇报 PPT 的架构示意图
+</code></pre>
+<p><strong>建议探索</strong>：能否从 HwBoard 数据生成整机等轴测示意图？以板卡类型为层，按物理位置（slot 信息）排列，AI 生成等轴测 SVG。</p>
+<hr>
+<h3>7.4 3D/2.5D 场景对知识库的特殊要求</h3>
+<p>3D 场景需要额外的知识空间内容：</p>
+<pre><code>知识空间（3D 扩展）
+├── 物理尺寸约束.md    # 板卡的实际物理尺寸（U、半高/全高）
+├── 槽位布局.md        # 机箱中各板卡的物理位置关系（slot 编号）
+├── 3D 资产清单.md     # 已有的 .glb 模型文件、对应的板卡类型、精度级别
+└── 光照与材质规范.md  # 金属/塑料/PCB 材质参数，光源设置（HDR 还是点光源）
+</code></pre>
+<p><strong>关键约束</strong>：3D 场景的&quot;正确性&quot;标准不同于 2D——2D 拓扑错了是逻辑错误（工程师可以发现），3D 视图错了可能是外观错误（可能误导硬件工程师对物理安装的判断）。<strong>3D 知识库需要包含物理正确性验证的方法</strong>。</p>
+<hr>
+<h2>八、核心结论</h2>
+<p>这个实验最重要的结论是：</p>
+<blockquote>
+<p><strong>体验设计师 + AI 工具的最佳协作模式，不是&quot;设计师学会用 AI 写代码&quot;，而是&quot;设计师用 AI 把设计判断力直接变成可运行产物&quot;。</strong></p>
+</blockquote>
+<p>设计判断力（为什么这样做）不能被 AI 替代，但实现能力（怎么做到）可以被 AI 极大地加速。设计师的价值在于持续提供正确的判断——对领域语义的判断、对视觉体验的判断、对用户需求的判断——而 AI 把这些判断快速物化。</p>
+<p>这要求设计师发展出新的核心技能：<strong>精确描述问题、验证 AI 输出、积累领域知识</strong>。这三件事做好了，设计师可以独立完成过去需要一个设计+开发团队才能完成的工作。</p>
+<p>从设计平台部门的视角，这个实验的更大意义在于：<strong>AI 协作能力是可以被组织化、规模化的</strong>。知识库、Skill 库、组件库、SOP——每一层都可以从个人实践上升为团队资产，从一个项目的经验上升为跨产品线的基础设施。</p>
+<hr>
+<p><em>文档版本：v1.1</em><br><em>更新日期：2026-04（新增：设计平台部门视角、3D/2.5D 机会点）</em><br><em>项目：openUBMC Studio — BMC CSR 拓扑可视化编辑器</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

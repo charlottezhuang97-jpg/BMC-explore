@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开源仓数据清单 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>openUBMC 开源仓数据抽成清单</h1>
+<blockquote>
+<p>数据源: <code>vpd-main/vendor/openUBMC/</code> 目录下的 <code>.sr</code> / <code>_soft.sr</code> 文件
+抽取时间: 2026-04-21
+抽取脚本: <code>web-app-vue/scripts/gen-boards.mjs</code>
+机器可读版: <code>web-app-vue/src/data/boards.ts</code> （<code>BOARDS</code> 常量）</p>
+</blockquote>
+<hr>
+<h2>1. 文件命名规则</h2>
+<pre><code>&lt;PartNumber&gt;_&lt;SerialNumber&gt;[_soft].sr
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+<th>例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PartNumber</code></td>
+<td>板卡物料号（同一物料号可对应一种板类型）</td>
+<td><code>14100513</code></td>
+</tr>
+<tr>
+<td><code>SerialNumber</code></td>
+<td>具体板卡实例的序列号</td>
+<td><code>00000001040302044498</code></td>
+</tr>
+<tr>
+<td><code>_soft</code> 后缀</td>
+<td>软件侧描述（加固件映射、驱动拓扑）；无此后缀为硬件侧描述</td>
+<td><code>…_soft.sr</code></td>
+</tr>
+</tbody></table>
+<p><strong>一块&quot;物理板&quot; = 一对 <code>.sr</code> + <code>_soft.sr</code></strong>。抽取脚本按 <code>PartNumber_SerialNumber</code>
+为键把这两个文件合并成一条 <code>BoardRecord</code>。</p>
+<h2>2. 文件内容结构（<code>.sr</code> = JSON）</h2>
+<pre><code class="language-json">{
+  &quot;FormatVersion&quot;: &quot;3.00&quot;,
+  &quot;DataVersion&quot;: &quot;3.17&quot;,
+  &quot;Unit&quot;: {           // 可能缺失 → 记为 Unknown
+    &quot;Type&quot;: &quot;EXU&quot;,    // BCU / CLU / EXU / IEU / SEU / NICCard ...
+    &quot;Name&quot;: &quot;ExpBoard_1&quot;
+  },
+  &quot;ManagementTopology&quot;: {   // 硬件 I2C / JTAG / Hisport 拓扑
+    &quot;Anchor&quot;:   { &quot;Buses&quot;: [&quot;I2c_1&quot;, &quot;I2c_2&quot;, …, &quot;Hisport_21&quot;] },
+    &quot;I2c_1&quot;:    { &quot;Chips&quot;: [&quot;Smc_CpuBrdSMC&quot;],      &quot;Connectors&quot;: [...] },
+    &quot;I2c_4&quot;:    { &quot;Chips&quot;: [&quot;Smc_FanBoardSMC&quot;],    &quot;Connectors&quot;: [...] },
+    &quot;I2c_7&quot;:    { &quot;Chips&quot;: [&quot;Pca9545_i2c7_chip&quot;] },
+    ...
+  },
+  &quot;Objects&quot;: { ... }        // 传感器、FRU、LED 等元数据
+}
+</code></pre>
+<blockquote>
+<p>目前 Vue 思维导图视图只消费 <code>Unit.Type</code> / <code>Unit.Name</code>。<code>ManagementTopology</code>
+里的 I2C → Mux → Chip 详情用于&quot;详情&quot;视图，v1 暂用 React 原视图移植的模拟
+数据，后续再打通。</p>
+</blockquote>
+<h2>3. 板卡类型约定</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>全称（推断）</th>
+<th>Unit.Name 示例</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BCU</code></td>
+<td>Baseboard / CPU Unit</td>
+<td><code>CpuBoard_1</code></td>
+<td>CPU 主板</td>
+</tr>
+<tr>
+<td><code>CLU</code></td>
+<td>Cooling Unit</td>
+<td><code>FanBoard_1</code></td>
+<td>风扇板</td>
+</tr>
+<tr>
+<td><code>EXU</code></td>
+<td>Expansion Unit</td>
+<td><code>ExpBoard_1</code></td>
+<td>拓展板（连接其他板的 hub）</td>
+</tr>
+<tr>
+<td><code>IEU</code></td>
+<td>I/O Expansion Unit</td>
+<td><code>RiserCard_1</code></td>
+<td>Riser 卡</td>
+</tr>
+<tr>
+<td><code>SEU</code></td>
+<td>Storage Expansion Unit</td>
+<td><code>HddBackplane_1</code>, <code>M2TransferCard_1</code></td>
+<td>存储/转接板</td>
+</tr>
+<tr>
+<td><code>NICCard</code></td>
+<td>网卡</td>
+<td><code>BoardNICCard_1</code></td>
+<td>网卡</td>
+</tr>
+<tr>
+<td><code>Unknown</code></td>
+<td><code>.sr</code> 里没有 <code>Unit</code> 字段</td>
+<td>—</td>
+<td>未分类</td>
+</tr>
+</tbody></table>
+<h2>4. 拓扑关系（管理面）</h2>
+<p>从 <code>EXU</code> 的 <code>ManagementTopology</code> 可以看出扩展板是整个管理拓扑的 hub：</p>
+<pre><code>EXU
+├─ I2c_1 → Connector_BCU_1     → BCU  (CpuBoard)
+├─ I2c_4 → Connector_CLU_1     → CLU  (FanBoard)
+├─ I2c_5 → Connector_SEU_1     → SEU  (HddBackplane / M2TransferCard)
+├─ I2c_7 → Pca9545_i2c7_chip   → 下挂多个 IEU (RiserCard)
+├─ I2c_8 → Lm75_InletTemp, Chip_UsbCc_On, Chip_UsbCc_Sgm
+└─ Hisport_0..21                → 高速管理口（内部通信）
+</code></pre>
+<p>思维导图视图据此画出：</p>
+<pre><code>BMC ── EXU ── BCU / CLU / IEU / SEU / NICCard / (Unknown)
+</code></pre>
+<h2>5. 抽成清单（33 张物理板）</h2>
+<blockquote>
+<p>源: 66 个 <code>.sr</code> 文件，按 <code>PartNumber_SerialNumber</code> 聚合为 33 条记录。</p>
+</blockquote>
+<h3>5.1 统计</h3>
+<table>
+<thead>
+<tr>
+<th>组 (Type · Name)</th>
+<th>数量</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BCU · CpuBoard_1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>CLU · FanBoard_1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>EXU · ExpBoard_1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>IEU · RiserCard_1</td>
+<td>15</td>
+</tr>
+<tr>
+<td>SEU · HddBackplane_1</td>
+<td>9</td>
+</tr>
+<tr>
+<td>SEU · M2TransferCard_1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>NICCard · BoardNICCard_1</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Unknown · Unknown</td>
+<td>1</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td><strong>33</strong></td>
+</tr>
+</tbody></table>
+<h3>5.2 完整清单</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>PartNumber</th>
+<th>SerialNumber</th>
+<th>Type</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>14060876</td>
+<td>00000001020302031825</td>
+<td>BCU</td>
+<td>CpuBoard_1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>14100363</td>
+<td>00000001050302023924</td>
+<td>CLU</td>
+<td>FanBoard_1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>14100513</td>
+<td>00000001010302044491</td>
+<td>EXU</td>
+<td>ExpBoard_1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>14100513</td>
+<td>00000001010302044492</td>
+<td>EXU</td>
+<td>ExpBoard_1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>14100513</td>
+<td>000000010402580311</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>6</td>
+<td>14100513</td>
+<td>000000010402580324</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>7</td>
+<td>14100513</td>
+<td>00000001040302023945</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>14100513</td>
+<td>00000001040302023947</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>9</td>
+<td>14100513</td>
+<td>00000001040302023953</td>
+<td>Unknown</td>
+<td>Unknown</td>
+</tr>
+<tr>
+<td>10</td>
+<td>14100513</td>
+<td>00000001040302025554</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>11</td>
+<td>14100513</td>
+<td>00000001040302044498</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>12</td>
+<td>14100513</td>
+<td>00000001040302044499</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>13</td>
+<td>14100513</td>
+<td>00000001040302044501</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>14</td>
+<td>14100513</td>
+<td>00000001040302044502</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>15</td>
+<td>14100513</td>
+<td>00000001040302044504</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>16</td>
+<td>14100513</td>
+<td>00000001040302046567</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>17</td>
+<td>14100513</td>
+<td>00000001040302046572</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>18</td>
+<td>14100513</td>
+<td>00000001040302046574</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>19</td>
+<td>14100513</td>
+<td>00000001040302052957</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>20</td>
+<td>14100513</td>
+<td>00000001040302066464</td>
+<td>IEU</td>
+<td>RiserCard_1</td>
+</tr>
+<tr>
+<td>21</td>
+<td>14100665</td>
+<td>00000001030302023925</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>22</td>
+<td>14100665</td>
+<td>00000001030302023933</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>23</td>
+<td>14100665</td>
+<td>00000001030302023934</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>24</td>
+<td>14100665</td>
+<td>00000001030302023936</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>25</td>
+<td>14100665</td>
+<td>00000001030302023938</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>26</td>
+<td>14100665</td>
+<td>00000001030302023954</td>
+<td>SEU</td>
+<td>M2TransferCard_1</td>
+</tr>
+<tr>
+<td>27</td>
+<td>14100665</td>
+<td>00000001030302024340</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>28</td>
+<td>14100665</td>
+<td>00000001030302044496</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>29</td>
+<td>14100665</td>
+<td>00000001030302046566</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>30</td>
+<td>14100665</td>
+<td>00000001030302046571</td>
+<td>SEU</td>
+<td>HddBackplane_1</td>
+</tr>
+<tr>
+<td>31</td>
+<td>14220246</td>
+<td>00000001100302023955</td>
+<td>NICCard</td>
+<td>BoardNICCard_1</td>
+</tr>
+<tr>
+<td>32</td>
+<td>14220246</td>
+<td>00000001100302023956</td>
+<td>NICCard</td>
+<td>BoardNICCard_1</td>
+</tr>
+<tr>
+<td>33</td>
+<td>14220246</td>
+<td>00000001100302025549</td>
+<td>NICCard</td>
+<td>BoardNICCard_1</td>
+</tr>
+</tbody></table>
+<h3>5.3 特殊记录</h3>
+<ul>
+<li><strong>#9 (14100513_00000001040302023953)</strong>: 同时缺 <code>.sr</code> 和 <code>_soft.sr</code> 两个文件的 <code>Unit</code> 字段 → 判定为 Unknown</li>
+<li><strong>#23 (14100665_00000001030302023934)</strong>: <code>.sr</code> 无 <code>Unit</code>，但 <code>_soft.sr</code> 有 <code>Unit.Type=SEU</code> → 合并后分类为 SEU/HddBackplane_1</li>
+</ul>
+<h2>6. 数据更新流程</h2>
+<pre><code class="language-bash">cd web-app-vue
+
+# 默认路径: ../../../vpd-main/vendor/openUBMC
+node scripts/gen-boards.mjs
+
+# 自定义路径
+OPENUBMC_DIR=/abs/path/openUBMC node scripts/gen-boards.mjs
+</code></pre>
+<p>脚本会就地更新 <code>src/data/boards.ts</code> 中的 <code>BOARDS</code> 数组（其他代码不动）。
+此 md 文档需要手工同步更新；也可以在 gen-boards 脚本里加一步同时 dump 出
+markdown 表格。</p>
+<h2>7. 后续扩展思路</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 解析 <code>ManagementTopology</code> 每张板的 I2C/Mux/Chip 结构，生成&quot;详情视图&quot;的真实拓扑（替换当前的模拟数据）</li>
+<li><input disabled="" type="checkbox"> 把 <code>Objects</code> 里的传感器/FRU/LED 元数据抽到独立清单</li>
+<li><input disabled="" type="checkbox"> 在 gen-boards 脚本里自动输出一份 JSON manifest，让 Vue 运行时按需按 SN 加载</li>
+<li><input disabled="" type="checkbox"> 用 <code>Connector_*</code> 字段推断 EXU ↔ 子板的连接关系，取代当前&quot;全部连到 EXU[0]&quot;的硬编码</li>
+</ul>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

@@ -138,7 +138,7 @@ main details a,main details[open] summary{color:var(--blue)}
 <details><summary>查看 Fork 来源与版本依据</summary>
 <p>两个本地仓库共享 <a href="https://github.com/Cinnnnnnndy/BMC/tree/555c7e4c36aacc1abb186b7009392c2401ed0959">Cinnnnnnndy/BMC · 555c7e4</a>。以该快照作为比较基线，沿用文件归入上游参考。后续成果依据本仓提交记录整理，文件提交署名仅用于追踪版本。</p>
 <p>本仓先探索<a href="index.html">任务型工作台</a>（ddd9956），再把首页会话与评审交付串起来（1f52c79），并加入<a href="csr-ai-workbench/graph-first.html">总线汇聚详情</a>（1b7bc63）。拓扑连线借鉴上游的汇聚、展开和路由设计。以进风温度为例，用户提出将一般门限调至 50°C，画布显示与严重门限 48°C 的冲突，用户可核对差异、撤销或继续验证。</p>
-<p>charlottezhuang97-jpg 独立设计了 SMC 偏移量联动原型，并基于上游框架完成欢迎页改版。两项成果曾误推至上游，随后撤销。SMC 原型对应本仓 e38b28f、上游 8251356（870efb0 撤销），欢迎页改版对应本仓 0d25ede、上游 d6cd748（09f0b42 撤销）。</p>
+<p>charlottezhuang97-jpg 独立设计了 SMC 偏移量联动原型，并基于原有框架完成欢迎页改版，按开发者角色重组流程、增加功能侧栏及优化视觉。</p>
 <p>目录徽标统计本仓新增和改造条目，同一页面可有多个章节入口。上游资料和本地草稿可在左侧单独查看，搜索覆盖所有来源。</p>
 </details>
 </section>
@@ -153,27 +153,24 @@ const groups = [
     ['五类客户画像与交付关系',strategy+'#customers','OEM KPN IBV 部件商 芯片商'],
     ['鲲鹏与 openUBMC 商业数据',strategy+'#commercial'],
     ['产业合作案例与产品方向',strategy+'#cases'],
-    ['行业分析 · 硬件与固件如何协作','行业研判',[
-      '芯片商和部件商提供器件接口、驱动及描述文件。整机厂商将部件集成到机型中，KPN 伙伴围绕鲲鹏模组开发自有设备，IBV 可承担跨客户的固件定制与维护。',
-      '社区披露的服务器产品数和部件适配数分别反映整机覆盖与部件供给。对 Studio 而言，值得验证的是同一驱动能否跨机型复用，以及配置变更能否快速完成回归验证。',
-      '结合<a href="'+strategy+'#commercial">商业数据</a>与<a href="'+strategy+'#cases">合作案例</a>研判。复用率和验证耗时需通过项目记录确认。'
-    ]],
+    ['行业分析 · 硬件与固件如何协作','阅读资料/行业分析.html'],
   ]],
   ['设计过程','上游工作台分析',[
-    ['现有工作台基线与体验假设','docs/现有工作台基线分析.md','本仓对原有 IDE 的体验分析。工程、拓扑、仿真和构建分布在不同视图，跨工具衔接是任务型首页的设计切入点。该判断来自产品走查，仍需用户验证。'],
-    ['工作台业务逻辑','docs/现有工作台业务逻辑.md','梳理选择整机、加载 SR、更新 CSR 与保存的流程。原版可自动加载样例，设计上需要让用户辨认当前工程与示例数据。'],
+    ['现有工作台基线与体验假设','阅读资料/现有工作台基线与体验假设.html','本仓对原有 IDE 的体验分析。工程、拓扑、仿真和构建分布在不同视图，跨工具衔接是任务型首页的设计切入点。该判断来自产品走查，仍需用户验证。'],
+    ['工作台业务逻辑','阅读资料/工作台业务逻辑.html','梳理选择整机、加载 SR、更新 CSR 与保存的流程。原版可自动加载样例，设计上需要让用户辨认当前工程与示例数据。'],
   ]],
   ['设计过程','竞品分析与设计借鉴',[
-    ['HeyPCB · AI 设计流程与截图','docs/竞品库/HeyPCB-AI-PCB设计工作台/README.md','通过 21 张截图记录心率贴片设计任务，关注器件选择、生成、检查与任务续接。截图中的产品界面属于 HeyPCB，本仓整理了过程与观察。'],
-    ['从 HeyPCB 到进风温度配置','docs/竞品库/HeyPCB-AI-PCB设计工作台/BMC借鉴案例-进风温度/README.md','把“提出目标、预览变更、检查后继续”的交互迁移到 CSR 门限编辑，使用 46°C 和 48°C 的原始门限演示冲突与撤销。'],
-    ['竞品库目录','docs/竞品库/README.md','汇总 HeyPCB 研究、进风温度映射案例及对话画布入口。'],
+    ['HeyPCB · AI 设计流程与截图','阅读资料/HeyPCB · AI 设计流程与截图.html','通过 21 张截图记录心率贴片设计任务，关注器件选择、生成、检查与任务续接。截图中的产品界面属于 HeyPCB，本仓整理了过程与观察。'],
+    ['从 HeyPCB 到进风温度配置','阅读资料/从 HeyPCB 到进风温度配置.html','把“提出目标、预览变更、检查后继续”的交互迁移到 CSR 门限编辑，使用 46°C 和 48°C 的原始门限演示冲突与撤销。'],
+    ['竞品库目录','阅读资料/竞品库目录.html','汇总 HeyPCB 研究、进风温度映射案例及对话画布入口。'],
   ]],
   ['设计过程','视觉方案与布局探索',[
-    ['CSR 横向布局方案','csr-layout-v06-horizontal.png'],
-    ['CSR 纵向布局方案','csr-layout-v06-vertical.png'],
-    ['多窗口协作预览','csr-multi-window-preview.png'],
+    ['CSR 横向布局方案','阅读资料/CSR 横向布局方案.html'],
+    ['CSR 纵向布局方案','阅读资料/CSR 纵向布局方案.html'],
+    ['多窗口协作预览','阅读资料/多窗口协作预览.html'],
   ]],
   ['设计方案','主站与任务入口',[
+    ['产品欢迎页改版','public/welcome.html'],
     ['工作地图与 CSR 协作','工作地图-CSR协作.html'],
     ['AI 任务工作台','csr-ai-workbench/task-library.html'],
     ['任务型工作台低保真','index.html'],
@@ -183,15 +180,12 @@ const groups = [
     ['SMC 偏移量联动原型','public/smc-offset/index.html'],
     ['硬件适配拓扑','csr-ai-workbench/graph-first.html'],
     ['CSR 适配与出包低保真','csr-adaptation-lowfi.html'],
-    ['对话、配置画布与变更确认','BMC-探索/csr-ai-workbench/README.md','左侧对话保留任务与决策，右侧画布、配置和检查同步定位对象。确认前预览差异，应用后可撤销并继续验证。'],
-    ['CSR 适配与出包方案说明','BMC-探索/CSR适配与出包-方案说明.md','从整机逐级定位板卡和器件，用独立窗口对照配置。AI 遇到不确定项请求人工决策，再进入校验和交付。'],
+    ['对话、配置画布与变更确认','阅读资料/对话、配置画布与变更确认.html','左侧对话保留任务与决策，右侧画布、配置和检查同步定位对象。确认前预览差异，应用后可撤销并继续验证。'],
+    ['CSR 适配与出包方案说明','阅读资料/CSR 适配与出包方案说明.html','从整机逐级定位板卡和器件，用独立窗口对照配置。AI 遇到不确定项请求人工决策，再进入校验和交付。'],
   ]],
   ['设计方案','原有接口与数据梳理',[
-    ['工作台接口与入口契约','docs/现有工作台接口与入口契约.md','本仓整理原版工程选择、文件上传、Agent 命令、分屏与保存入口，记录每个入口传递的数据和去向。'],
-    ['工作台数据结构','docs/现有工作台数据结构.md','本仓梳理原版工程、CSR 文档、管理拓扑和任务状态之间的关系，供原型接入时核对。'],
-  ]],
-  ['基于上游改造','欢迎页 · 交互与视觉迭代',[
-    ['产品欢迎页改版','public/welcome.html'],
+    ['工作台接口与入口契约','阅读资料/工作台接口与入口契约.html','本仓整理原版工程选择、文件上传、Agent 命令、分屏与保存入口，记录每个入口传递的数据和去向。'],
+    ['工作台数据结构','阅读资料/工作台数据结构.html','本仓梳理原版工程、CSR 文档、管理拓扑和任务状态之间的关系，供原型接入时核对。'],
   ]],
   ['上游参考','原版工具与场景',[
     ['Studio 项目启动页','public/launch.html'],
@@ -203,57 +197,33 @@ const groups = [
   ['上游参考','原版规范与设计记录',[
     ['PTO 设计系统','public/PTO_Design_System_Guide.html'],
     ['暗色 IDE 设计手册','public/design-playbook.html'],
-    ['板卡、器件与整机告警设计走查','docs/board-config-phase2-design-review.md'],
-    ['设计约束与已知问题','分析材料/知识空间/已知约束.md'],
-    ['设计决策记录','分析材料/知识空间/历史决策.md'],
-    ['设计师 AI 工作流复盘','分析材料/体验设计师AI工作流实验_总结与沉淀.md'],
-    ['硬件可视化指南','分析材料/hardware-viz-guide.md'],
-    ['视觉规范','分析材料/知识空间/视觉规范.md'],
-    ['3D 可视化技术与交互对比','docs/3d-libraries-and-patterns.md'],
+    ['板卡、器件与整机告警设计走查','阅读资料/板卡、器件与整机告警设计走查.html'],
+    ['设计约束与已知问题','阅读资料/设计约束与已知问题.html'],
+    ['设计决策记录','阅读资料/设计决策记录.html'],
+    ['设计师 AI 工作流复盘','阅读资料/设计师 AI 工作流复盘.html'],
+    ['硬件可视化指南','阅读资料/硬件可视化指南.html'],
+    ['视觉规范','阅读资料/视觉规范.html'],
+    ['3D 可视化技术与交互对比','阅读资料/3D 可视化技术与交互对比.html'],
   ]],
   ['上游参考','原版分析与交接资料',[
-    ['BMC 领域概念词典','分析材料/知识空间/概念词典.md'],
-    ['CSR 软硬件关联分析','分析材料/openUBMC_CSR_软硬件关联分析.md'],
-    ['开源仓数据清单','docs/openUBMC开源仓数据抽成清单.md'],
+    ['BMC 领域概念词典','阅读资料/BMC 领域概念词典.html'],
+    ['CSR 软硬件关联分析','阅读资料/CSR 软硬件关联分析.html'],
+    ['开源仓数据清单','阅读资料/开源仓数据清单.html'],
     ['一键日志解析需求报告','public/log-reviewer-analysis/report.html'],
-    ['偏移量、表达式与能效调速工具分析','docs/tool-views-analysis.md'],
-    ['硬件拓扑与 I²C 连线分析','分析材料/硬件拓扑展开视图_I2C连线分析.md'],
-    ['日志解析接口契约','分析材料/openUBMC一键日志解析_需求分析/interface-contract.md'],
-    ['日志解析数据结构','分析材料/openUBMC一键日志解析_需求分析/data-structure.md'],
+    ['偏移量、表达式与能效调速工具分析','阅读资料/偏移量、表达式与能效调速工具分析.html'],
+    ['硬件拓扑与 I²C 连线分析','阅读资料/硬件拓扑与 I²C 连线分析.html'],
+    ['日志解析接口契约','阅读资料/日志解析接口契约.html'],
+    ['日志解析数据结构','阅读资料/日志解析数据结构.html'],
     ['版本发布记录','public/release-notes.html'],
   ]],
 ]
 const local = location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)
 const publicRoot = local ? '../web-app/public/' : '../'
-const repo = 'https://github.com/charlottezhuang97-jpg/BMC-explore/blob/8b084e10d159eccd4ab031517fab3d150720d9a8/'
-const upstream = 'https://github.com/Cinnnnnnndy/BMC/blob/555c7e4c36aacc1abb186b7009392c2401ed0959/'
-const examples = {
-  '从 HeyPCB 到进风温度配置':'csr-ai-workbench/index.html',
-  '对话、配置画布与变更确认':'csr-ai-workbench/index.html',
-  'CSR 适配与出包方案说明':'csr-adaptation-lowfi.html',
-  '现有工作台基线与体验假设':'工作地图-CSR协作.html'
-}
 document.querySelector('[data-public]').href = publicRoot+'launch.html'
-function entry([title,path,content],stage) {
-  if (path.endsWith('.md')) {
-    const source = stage === '上游参考' ? upstream : repo
-    const description = content || '上游 BMC 仓库随基线保留的资料，由原项目维护。'
-    const preview = examples[title] ? '<a href="'+examples[title]+'">体验相关原型</a>　' : ''
-    const panel = document.createElement('details')
-    panel.dataset.keywords = path
-    panel.innerHTML = '<summary>'+title+'</summary><p>'+description+'</p><p>'+preview+
-      '<a href="'+source+path+'">阅读排版全文</a>'+
-      (local ? '　<a href="../'+path+'">本地 Markdown 源文件</a>' : '')+'</p>'
-    return panel
-  }
-  const node = document.createElement(Array.isArray(content) ? 'details' : 'a')
-  if (Array.isArray(content)) {
-    node.innerHTML = '<summary>'+title+'</summary>'+content.map(text=>'<p>'+text+'</p>').join('')
-    return node
-  }
-  const label = path.endsWith('.png') ? '图片' : '页面'
+function entry([title,path,content]) {
+  const node = document.createElement('a')
   node.className = 'row'
-  node.dataset.kind = label
+  node.dataset.kind = '页面'
   node.href = path.replace(/^public\//,publicRoot)
   node.textContent = title
   node.dataset.keywords = [path,content].join(' ')
@@ -295,9 +265,8 @@ count.setAttribute('aria-live','polite')
 all.prepend(nav.querySelector('h2 svg'))
 all.append(count)
 nav.querySelector('h2').append(all)
-const included = new Set(['战略层','设计过程','设计方案','基于上游改造'])
+const included = new Set(['战略层','设计过程','设计方案'])
 const originNotes = {
-  '基于上游改造':'charlottezhuang97-jpg 基于原版欢迎页按开发者角色重组流程，新增常用功能侧栏，精简 Agent 工作台并调整流程插图和玻璃蒙层。',
   '上游参考':'Cinnnnnnndy/BMC · 555c7e4 已包含以下文件，本仓沿用。',
   '本机资料':'这些文件尚未提交，当前展示本机版本。'
 }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>对话、配置画布与变更确认 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>CSR 对话与配置画布原型</h1>
+<p>推荐从<a href="../%E5%B7%A5%E4%BD%9C%E5%9C%B0%E5%9B%BE-CSR%E5%8D%8F%E4%BD%9C.html">工作地图与 CSR 协作首页</a>进入，在首页输入“把一般告警门限改成 50°C”，会进入原框架内的左侧对话、右侧配置画布。也可<a href="../csr-ai-workbench/index.html">单独打开原型</a>。从 BMC-explore 根目录启动静态预览服务可完整体验。</p>
+<p>左侧是对象上下文、对话、任务类型、状态与决策卡；右侧是与任务同步的对象关系画布、CSR 源配置和变更检查。分栏可拖动或用键盘调整；窄屏按对话、画布顺序排列。</p>
+<p><img loading="lazy" src="../csr-ai-workbench/%E6%A1%86%E6%9E%B6%E8%A1%94%E6%8E%A5%E9%A2%84%E8%A7%88.png" alt="框架内配置与交付预览"></p>
+<h2>体验路径</h2>
+<ol>
+<li>点击“开始配置演示”，读取真实 <code>ThresholdSensor_InletTemp</code>，逐步显示芯片、Scanner 和告警事件。</li>
+<li>观察一般门限 50 与严重门限 48 的冲突，填写演示严重门限 55，或保留原配置。</li>
+<li>生成预览时，右侧同时显示原值 46/48 与待应用值 50/55。</li>
+<li>应用工作副本，画布与关联事件更新；检查卡说明范围与未执行项。</li>
+<li>查看差异、定位对象、查看源码、修改历史、撤销，或暂停再继续。</li>
+<li>点击“继续验证与交付”，选择离线告警演示、填写设备验证计划，或记录未验证项后继续交付。没有设备环境时不再停在提示卡上。</li>
+<li>离线演示展示 5 组温度输入及两级告警触发、恢复状态；规则为演示逻辑，不能替代设备验证。</li>
+<li>审阅字段差异及未验证项后，生成并下载 ZIP 评审包。包内包含软硬件 CSR、变更记录、局部检查、离线演示结果、设备验证计划和说明。</li>
+<li>返回首页查看当前任务；重新进入或刷新会保留同一任务进度。状态保存在当前浏览器本地存储中。</li>
+</ol>
+<h2>任务类型和状态</h2>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>对应工作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>上下文读取</td>
+<td>解析硬件、软件 CSR，并识别选中对象</td>
+</tr>
+<tr>
+<td>对象定位</td>
+<td>查找 I2c_8、Lm75_InletTemp 和 Scanner</td>
+</tr>
+<tr>
+<td>引用分析</td>
+<td>追踪两个 Event.Condition 引用</td>
+</tr>
+<tr>
+<td>约束检查</td>
+<td>核对一般门限低于严重门限的示例规则</td>
+</tr>
+<tr>
+<td>变更生成</td>
+<td>生成字段级差异</td>
+</tr>
+<tr>
+<td>配置修改</td>
+<td>核对版本、应用演示工作副本</td>
+</tr>
+<tr>
+<td>局部校验</td>
+<td>检查门限顺序与引用目标存在性</td>
+</tr>
+<tr>
+<td>离线演示校验</td>
+<td>根据当前工作副本计算示例温度序列的触发与恢复</td>
+</tr>
+<tr>
+<td>交付生成</td>
+<td>核对审阅状态和版本，生成 ZIP 评审包</td>
+</tr>
+<tr>
+<td>运行时验证</td>
+<td>记录设备环境、规格及验证计划；实际执行仍为未执行</td>
+</tr>
+</tbody></table>
+<p>卡片显示进行中、已完成、待决策、已暂停或未执行。步骤可展开查看依据；点击定位会在画布选中对应对象。读取时会真实尝试严格 JSON 解析，并在遇到原样例注释后使用识别字符串的兼容方式恢复。</p>
+<h2>数据和能力边界</h2>
+<p>真实对象、字段和 8 个对象的 21 处引用来自<a href="%E4%BB%8E%20HeyPCB%20%E5%88%B0%E8%BF%9B%E9%A3%8E%E6%B8%A9%E5%BA%A6%E9%85%8D%E7%BD%AE.html">流程文档与证据</a>。<code>data.js</code> 固化这一版仓库样例，50/55 仅是演示输入，不是正式散热规格。</p>
+<p>任务执行采用本地预设步骤，没有连接真实大模型或 BMC，也没有修改源工程文件。用户可在输入框调整本对象的一般告警门限；原型不支持任意自然语言任务。局部引用检查不代表固件属性、默认回退或设备行为已验证。</p>
+<p>“导出工作副本”及评审包基于原始硬件文件文本替换所选门限，保留注释及其他字段。软件文件的默认回退值不随本次示例变更自动改写。评审包不包含固件构建、签名或部署结果。</p>
+<h2>首页衔接</h2>
+<p><code>host.js</code> 与 <code>host.css</code> 将配置会话嵌入既有框架，复用顶部栏及侧栏；通过带来源校验的消息同步首页任务卡。首页把需求和任务标识传给内嵌页面，首次进入自动开始，返回和恢复不重启任务。原风扇板流程仍可从首页按钮进入。<code>completion.js</code> 管理后续验证、审阅及 ZIP 生成。</p>
+<h2>设计系统复用</h2>
+<ul>
+<li>使用仓库现有 PTO 基础 token、按钮、分段控制、卡片和 <code>ide-frame.css</code>。</li>
+<li>直接嵌入 <code>ide-frame</code> 与 <code>workbench-shell</code>：两栏内容由用户明确指定；共享运行文件负责分栏拖动、键盘和尺寸保存。</li>
+<li>共享运行文件在 <code>web-app/public/pto-runtime</code>，来源和 SHA-256 记录于 <code>SOURCES.json</code>。</li>
+<li>本页面是原型预览。没有新增需要审批的视觉组件；领域图节点及连线使用真实 CSR 关系。</li>
+</ul>
+<h2>已完成的核对</h2>
+<ul>
+<li>脚本语法及仓库 UI 样式检查通过。</li>
+<li>浏览器实际走通：门限冲突、非法严重门限阻止、确认方案、预览、应用、局部检查、查看差异、撤销。</li>
+<li>浏览器实际走通：任务暂停后保留当前步骤、继续生成预览；刷新后保留对象版本和工作状态。</li>
+<li>浏览器实际走通：首页输入 → 约束选择 → 预览与应用 → 离线演示 → 审阅并生成评审包 → 下载 → 返回首页 → 刷新后恢复。</li>
+<li>ZIP 内容核对：7 个文件、硬件门限 50/55、设备验证标记为 false；脚本语法检查通过。</li>
+<li>已接入此静态框架；未执行真实模型、设备连接或固件校验。</li>
+</ul>
+<h2>线上发布</h2>
+<p>发布入口保留为 <code>BMC-探索/工作地图-CSR协作.html</code>。共享样式和运行文件的同版本副本放在 <code>shared/</code>，避免静态发布时引用未被打包的源码目录；来源与 SHA-256 记录在 <code>shared/SOURCES.json</code>。沿用现有 Pages workflow。</p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

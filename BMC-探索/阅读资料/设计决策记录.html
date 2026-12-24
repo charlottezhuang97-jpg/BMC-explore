@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设计决策记录 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>历史决策 — openUBMC Studio 设计选择的理由</h1>
+<blockquote>
+<p>本文档记录项目中每个关键决策&quot;为什么这么做&quot;，而不是&quot;做了什么&quot;。<br>做了什么可以从代码看出来；为什么这么做需要专门记录，否则会在未来被&quot;优化掉&quot;。<br>使用方式：修改任何已有设计时，先查本文档确认该选择背后的约束是否仍然成立。</p>
+</blockquote>
+<hr>
+<h2>决策 01：用 iframe 嵌入 3D 视图，而不是把 Three.js 改成 React 组件</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：把独立的 Three.js 3D 视图打包后放入 <code>public/3d-viewer/</code>，用 <code>&lt;iframe&gt;</code> 嵌入主应用。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>3D 视图原本是独立的 Three.js 应用（单独的 git 分支），把它改造成 React 组件需要重构大量 Three.js 初始化逻辑</li>
+<li>iframe 嵌入保持了两个代码库的完全独立，3D 部分可以单独开发和更新</li>
+<li>Demo 阶段不需要两个视图之间的数据双向通信，iframe 的隔离性是优点而非缺点</li>
+<li>工期约束：改为 React 组件需要数天，iframe 嵌入需要数小时</li>
+</ul>
+<p><strong>被放弃的方案</strong>：</p>
+<ul>
+<li>把 Three.js 代码改写为 React Three Fiber 组件——代价太高，收益不明显</li>
+<li>用 <code>postMessage</code> 实现跨 iframe 通信——当前无此需求</li>
+</ul>
+<p><strong>何时应该重新考虑</strong>：当 3D 视图需要和主应用共享数据（如点击 3D 板卡同步高亮 2D 拓扑）时，应重新评估是否迁移到 React Three Fiber。</p>
+<hr>
+<h2>决策 02：SVG 连线层用 <code>pointerEvents: none</code> + <code>&lt;g&gt;</code> 元素 <code>pointerEvents: all</code></h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：SVG 容器设置 <code>pointer-events: none</code>，但每个 <code>&lt;g&gt;</code> 元素（连线段）设置 <code>pointer-events: all</code>。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>直接设置 SVG 容器为 <code>pointerEvents: all</code>（初始方案）导致卡片无法拖拽：SVG 的 12px 宽透明命中路径覆盖了卡片，<code>closest(&#39;[data-board]&#39;)</code> 找不到板卡祖先，画布进入平移模式</li>
+<li>必须保留 <code>&lt;g&gt;</code> 元素的指针交互，因为连线有 hover tooltip 和点击选中功能</li>
+<li><code>pointerEvents: stroke</code> 是另一个候选方案，但它只对描边生效，对 fill 区域无效，行为不一致</li>
+<li>最终的 none + all 分层方案：容器不捕获事件，但子元素可以；鼠标在连线 <code>&lt;g&gt;</code> 之外的区域会穿透到卡片</li>
+</ul>
+<p><strong>被放弃的方案</strong>：</p>
+<ul>
+<li><code>pointerEvents: stroke</code>——仅作用于描边，覆盖不完整</li>
+<li>整体 <code>pointerEvents: all</code>——阻挡卡片交互</li>
+</ul>
+<p><strong>副作用处理</strong>：<code>ExpandedConnectionLines</code> 中原来在 SVG 容器上的 <code>onMouseLeave</code> 事件被移除后，tooltip 清理改由各 <code>&lt;g&gt;</code> 元素自身的 <code>onMouseLeave</code> 处理，已验证功能正常。</p>
+<hr>
+<h2>决策 03：用透明 <code>&lt;select&gt;</code> 覆盖在可见 <code>&lt;span&gt;</code> 上实现内联下拉</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：在 GroupCard 标题区，渲染一个可见的 <code>&lt;span&gt;（名称 + ▾ 箭头）</code>，上面覆盖一个 <code>opacity: 0; position: absolute; inset: 0</code> 的原生 <code>&lt;select&gt;</code>。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>需要&quot;下拉箭头紧跟名称文字，随文字长度移动&quot;——用 CSS 控制 <code>&lt;select&gt;</code> 外观实现这一效果非常复杂（各浏览器样式差异大）</li>
+<li>原生 <code>&lt;select&gt;</code> 的下拉行为（点击弹出系统级下拉菜单）在 Electron/WebView 中表现一致</li>
+<li>透明 <code>&lt;select&gt;</code> 覆盖方案：视觉完全由 <code>&lt;span&gt;</code> 控制，交互完全由 <code>&lt;select&gt;</code> 提供，两者职责分离</li>
+<li>不需要自定义下拉组件的额外实现成本（定位、键盘事件、无障碍访问等）</li>
+</ul>
+<p><strong>被放弃的方案</strong>：</p>
+<ul>
+<li>自定义 <code>&lt;div&gt;</code> 下拉 + Portal——对于工程工具 Demo 过于复杂</li>
+<li>styled <code>&lt;select&gt;</code>——跨浏览器外观不一致，箭头位置无法精确控制</li>
+<li>左右 <code>‹/›</code> 切换按钮——用户反馈不直观，已被下拉替换</li>
+</ul>
+<p><strong>注意事项</strong>：<code>&lt;select&gt;</code> 上需要同时设置 <code>onClick</code> 和 <code>onMouseDown</code> 的 <code>stopPropagation</code>，防止事件冒泡触发画布交互。</p>
+<hr>
+<h2>决策 04：用 <code>estimateCardH</code> 近似估算卡片高度，而非 ResizeObserver</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：用启发式函数（基于节点数量的加权估算）计算初始布局中的卡片高度，防止重叠。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li><code>ResizeObserver</code> 需要等待 DOM 渲染完成才能获取实际高度，但布局计算在渲染前就需要完成</li>
+<li>精确测量会引入异步循环：布局依赖高度 → 高度依赖渲染 → 渲染依赖布局</li>
+<li>估算误差在 20-30% 以内，对于&quot;防止严重重叠&quot;的目标已足够</li>
+<li>用户可以手动拖拽调整位置，初始布局&quot;够好&quot;即可，不需要完美</li>
+</ul>
+<p><strong>估算逻辑</strong>：</p>
+<pre><code>基础高度 75px（header + desc + footer）
++ 每条总线: 22px + ceil(min(chipCount, 12) / 5) × 46px
+最小 210px
+</code></pre>
+<p><strong>被放弃的方案</strong>：</p>
+<ul>
+<li>ResizeObserver + 异步更新——引入闪烁和布局抖动</li>
+<li>固定高度——同类型板卡节点数差异大，固定高度会有严重重叠</li>
+</ul>
+<hr>
+<h2>决策 05：分组视图合并同类型板卡，用下拉切换</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：在分组视图中，同一 <code>type</code> 的多块 HwBoard 合并为一个 GroupCard，通过板卡名称旁的 <code>▾</code> 下拉选择当前展示的板卡。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>不同型号的同类板卡（如 IEU 有多种 Riser 配置）在系统级连接关系上是等价的，分组符合硬件工程师的思维模型</li>
+<li>如果每块板独立显示，IEU 有 15 个型号会产生 15 张卡片，画布严重拥挤</li>
+<li>分组后画布只有 8 个组（PSR/BCU/CLU/IEU/EXU/SEU/NICCard/BMC），连线清晰可读</li>
+<li>下拉在名称旁而不是卡片底部，保持&quot;这是同一个逻辑位置的板卡&quot;的视觉一致性</li>
+</ul>
+<p><strong>被放弃的方案</strong>：</p>
+<ul>
+<li>展开/折叠——增加状态管理复杂度，折叠状态下信息丢失</li>
+<li>标签页——占用太多竖向空间</li>
+<li>左右 <code>‹/›</code> 切换（已实现再被替换）——用户测试反馈不直观</li>
+</ul>
+<hr>
+<h2>决策 06：<code>cardDragRef</code> 同时记录 mode 和 key</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：<code>cardDragRef</code> 的类型包含 <code>mode: &#39;group&#39; | &#39;expanded&#39;</code> 和 <code>key: string</code>，在 <code>onMouseMove</code> 中根据 mode 分发到不同的 state 更新。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>分组视图（<code>setGroupPositions</code>）和展开视图（<code>setExpandedPositions</code>）有独立的位置 state，两套视图的卡片不共享位置</li>
+<li>只用一个 <code>cardDragRef</code> 处理所有拖拽，避免两个视图各自实现拖拽逻辑的代码重复</li>
+<li>mode 字段在 onMouseDown 时确定，之后 onMouseMove 不需要再判断当前在哪个视图</li>
+</ul>
+<hr>
+<h2>决策 07：AI Agent 使用规则引擎而非调用真实 LLM API</h2>
+<p><strong>决策时间</strong>：项目初期<br><strong>决策</strong>：<code>runAgent</code> 函数是基于正则匹配的规则引擎，不调用真实的 AI API（没有后端，没有 API Key）。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>Demo 目标：展示&quot;AI 辅助查询&quot;的交互模式，验证设计假设，不是实现真正的 AI 功能</li>
+<li>无需后端服务器和 API Key，Demo 可以纯静态部署（GitHub Pages）</li>
+<li>规则引擎对已知查询模式的响应比 LLM 更可预测，适合演示</li>
+<li>真实 LLM 集成是未来产品阶段的工作</li>
+</ul>
+<p><strong>何时应该替换</strong>：当 Demo 需要验证真实 AI 查询的用户体验时，替换为 Claude/GPT API 调用，但需要增加后端代理（避免 API Key 暴露在前端）。</p>
+<hr>
+<h2>决策 08：使用 <code>import.meta.env.BASE_URL</code> 处理 3D 视图路径</h2>
+<p><strong>决策时间</strong>：2026-04<br><strong>决策</strong>：iframe src 路径使用 <code>(import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL</code> 动态拼接。</p>
+<p><strong>理由</strong>：</p>
+<ul>
+<li>本地开发时 BASE_URL 为 <code>/</code>，GitHub Pages 部署时为 <code>/BMC/</code></li>
+<li>硬编码路径会导致本地和线上环境只有一个能正常工作</li>
+<li>TypeScript 对 <code>import.meta.env</code> 的类型声明需要特殊处理（项目未配置 Vite 类型声明），故用类型断言</li>
+</ul>
+<hr>
+<p><em>最后更新：2026-04 | 项目：openUBMC Studio</em></p>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

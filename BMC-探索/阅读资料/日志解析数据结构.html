@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>日志解析数据结构 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>openUBMC 一键日志解析（bmcstudio-log-reviewer v0.0.23）· 数据结构</h1>
+<blockquote>
+<p>依据：<code>bmcstudio-log-reviewer-0.0.23.vsix</code> 反编译后的 <code>out/</code> 产物（TypeScript 编译后 JS，源码级证据，标【输入】）。VSIX 本身是 zip 包，<code>extension/</code> 下含 <code>out/backend</code>（17 个数据模块）、<code>out/host</code>（分析会话/PDF 导出）、<code>out/mcp</code>（7 个 MCP 工具）、<code>out/webview</code>（Vue3 前端）。</p>
+</blockquote>
+<hr>
+<h2>① 实体清单</h2>
+<h3>Dump 目录（顶层输入实体）</h3>
+<p>一次&quot;一键日志&quot;采集的解压产物，固定含 <code>AppDump</code> 子目录（判定依据，见 <code>extension.js</code> / <code>archive.ts</code> 的 <code>findDumpRoot</code>）。核心子目录：</p>
+<table>
+<thead>
+<tr>
+<th>子目录</th>
+<th>内容</th>
+<th>消费者</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AppDump/</code></td>
+<td>结构化业务数据根：<code>event/sel.txt</code>、<code>product_mgmt</code>、<code>bmc_network</code>、<code>frudata/fruinfo.txt</code>、<code>firmware_mgmt/firmware_mgmt_info.txt</code>、<code>fault_diagnosis/</code> 等</td>
+<td>overview / fru / detection / faultdiag</td>
+</tr>
+<tr>
+<td><code>LogDump/</code></td>
+<td>原始滚动日志：<code>app.log*</code>（含 <code>.gz</code>）、<code>operation.log*</code></td>
+<td>detection（智能诊断的证据来源）、operations</td>
+</tr>
+<tr>
+<td>MDB 属性快照文件（如 <code>mdb_info.log</code>，按 <code>mdbGetFirst(base, module, objectPath, prop)</code> 三段式键读取）</td>
+<td>openUBMC 组件的属性树导出——<strong>不是 MS Access 数据库</strong>，是纯文本、按对象路径分组的 key-value 快照</td>
+<td>overview/genericinfo、fru 等几乎所有模块</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>【推断·待确认】</strong> VSIX 未随附真实 dump 样例（README 提到 <code>tests/mock_dump/</code> 但不在本 vsix 包内），本文档的目录/字段清单来自 handler 源码里的路径拼接与解析逻辑，未用真实 dump 交叉验证过字段实际取值分布。</p>
+</blockquote>
+<h3>MDB 属性快照（<code>parseMDBProperties</code>，<code>parsers/mdb.js</code>）</h3>
+<p>按对象路径分组的属性表，取值强制类型转换规则（源码逐字复刻）：</p>
+<pre><code>带引号字符串 → 去引号
+&quot;true&quot;/&quot;false&quot; → boolean
+&quot;[]&quot; → 空数组
+纯数字字符串 → Number
+同一属性第一次出现的值生效（后续重复忽略）
+空行 → 重置当前对象/属性上下文
+</code></pre>
+<p>读取方式统一为 <code>mdbGetFirst(base, moduleName, objectPath, propertyName)</code>，例：</p>
+<pre><code>mdbGetFirst(base, &#39;event&#39;, &#39;Events&#39;, &#39;Health&#39;)                                          → 整机健康态
+mdbGetFirst(base, &#39;product_mgmt&#39;, &#39;/bmc/kepler/Systems/1/Product&#39;, &#39;ProductName&#39;)        → 产品名
+mdbGetFirst(base, &#39;bmc_network&#39;, &#39;EthernetInterfaces&#39;, &#39;Mac&#39;)                            → BMC 网卡 MAC
+</code></pre>
+<h3>GenericInfo（<code>handlers/overview.js: handleGenericInfo</code>，route <code>genericinfo</code>）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>来源</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HealthSummary.{Critical,Major,Minor}</code></td>
+<td>MDB <code>event/Events</code> 的 <code>CriticalCount</code>/<code>MajorCount</code>/<code>MinorCount</code></td>
+<td>三级告警计数，字符串转 <code>parseInt</code></td>
+</tr>
+<tr>
+<td><code>Health</code></td>
+<td>MDB <code>event/Events.Health</code>，缺省 <code>&#39;Normal&#39;</code></td>
+<td>整机健康枚举，<strong>枚举值本身未在代码中收窄</strong>（直接透传 MDB 原始字符串）</td>
+</tr>
+<tr>
+<td><code>PowerState</code></td>
+<td>硬编码 <code>&#39;On&#39;</code></td>
+<td><strong>【推断·待确认】</strong> 无法从当前 dump 格式取得真实开机状态，代码写死</td>
+</tr>
+<tr>
+<td><code>IndicatorLEDState</code></td>
+<td>硬编码 <code>&#39;Off&#39;</code></td>
+<td>同上，硬编码</td>
+</tr>
+<tr>
+<td><code>CurrentTime</code></td>
+<td><code>latestEventTime(base)</code>：取 <code>sel.txt</code>/<code>current_event.txt</code> 里最晚的事件时间</td>
+<td>不是采集时刻本身，是&quot;dump 内最新事件时间&quot;的近似替代</td>
+</tr>
+<tr>
+<td><code>Copyright</code></td>
+<td><code>resolveProfile(ctx).vendor.copyright</code></td>
+<td>由机型 Profile（见下）提供，非硬编码华为字符串（源码注释标注&quot;was the hardcoded Huawei string&quot;，说明这是从旧版本重构而来）</td>
+</tr>
+<tr>
+<td><code>FanSupported</code> / <code>KVMSupported</code></td>
+<td>硬编码 <code>true</code></td>
+<td><strong>魔法值/简化假设</strong>：不区分机型是否真的有风扇/KVM</td>
+</tr>
+<tr>
+<td><code>SystemIds</code></td>
+<td>硬编码 <code>&#39;1&#39;</code></td>
+<td>单系统假设</td>
+</tr>
+</tbody></table>
+<h3>ProductInfo（route <code>productinfo</code>）</h3>
+<p>来自两个定宽/半结构化文本文件的正则/切片解析（非 JSON/YAML）：</p>
+<table>
+<thead>
+<tr>
+<th>来源文件</th>
+<th>解析方式</th>
+<th>关键字段</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AppDump/firmware_mgmt/firmware_mgmt_info.txt</code></td>
+<td><strong>定宽列</strong>（<code>Id(0-32) Name(32-64) Version(64-80) BuildNum(80-90) ReleaseDate(90-115) …Location(186+)</code>），跳过 <code>---</code> 分隔行与表头 <code>Id </code> 行</td>
+<td><code>fid === &#39;ActiveBMC&#39;</code> → <code>Product.BMCVersion</code>；<code>fid === &#39;Bios&#39;</code> → <code>Product.BIOSVersion</code></td>
+</tr>
+<tr>
+<td><code>AppDump/frudata/fruinfo.txt</code></td>
+<td>用正则先切出 <code>FRUID 0（BMC）</code> 段落，再逐字段匹配 <code>Product Name/Serial Number/Manufacturer</code></td>
+<td><code>Product.{ProductName,ProductSN,SystemSN,ProductManufacturer}</code></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>动态字段陷阱</strong>：定宽列的边界（<code>0-32</code>、<code>32-64</code>…）是对源文本格式的硬编码假设，若上游 dump 生成器改变列宽会静默产出错位数据而不报错——这是一处未做防御性校验的耦合点，写进 G 注意事项。</p>
+</blockquote>
+<h3>DetectionItem（智能诊断·规则版，route <code>detection-report</code>，<code>handlers/detection.js</code>）</h3>
+<p><strong>⚠️ 关键发现（【输入】源码级证据）：规则版诊断只扫描&quot;操作失败&quot;一类信号，告警断言扫描与性能异常扫描在代码里被显式禁用。</strong></p>
+<pre><code class="language-js">// 1. Alarms → cause inference (disabled — accuracy insufficient)
+const assertedN = 0;
+// 3. Performance anomalies (disabled — accuracy insufficient)
+const perfN = 0;
+</code></pre>
+<p>实际生效的唯一信号链：<code>operation.log</code> 里含 <code>fail/error/denied/invalid/not found</code> 关键词的行 → 取失败时间点 → 在 <code>app.log</code> 中按&quot;精确模块名(±5min) → 别名模块(±5min) → 全局(±5min)&quot;三级降级窗口查找相邻错误日志 → 指纹去重（数字/十六进制归一化为 <code>N</code>/<code>0xN</code>）→ 若命中外部规则文件 <code>detection_rules</code>（<code>OPERATION_FAILURE_PATTERNS</code>/<code>MODULE_ALIASES</code>，<strong>不随本 vsix 分发，try/catch 静默降级为空表</strong>）给出建议，否则给通用建议&quot;根据上述 app 日志排查模块运行错误&quot;。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型/取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>category</code></td>
+<td>固定 <code>&#39;操作&#39;</code></td>
+<td>当前只有这一类（告警/性能类目已停用）</td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td>固定 <code>&#39;Warning&#39;</code></td>
+<td>规则版不产出 Critical/Major，只有 Warning</td>
+</tr>
+<tr>
+<td><code>cause</code></td>
+<td>字符串，含指纹去重后的错误行列表</td>
+<td>例：<code>app日志中模块 X 异常(共12条，去重3种) [展示前8种]</code></td>
+</tr>
+<tr>
+<td><code>errors</code></td>
+<td><code>string[]</code>，最多 8 条</td>
+<td>已做数字/十六进制归一化去重的原始日志行</td>
+</tr>
+<tr>
+<td><code>suggestion</code></td>
+<td>字符串</td>
+<td>命中 <code>detection_rules</code> 关键词表则给具体建议，否则给通用兜底建议</td>
+</tr>
+</tbody></table>
+<p>限流：单次最多返回 20 条操作失败（<code>failures.slice(0, 20)</code>）。</p>
+<h3>FaultDiag（route <code>faultdiag</code>，<code>handlers/logs.js: handleFaultdiag</code>）</h3>
+<p><strong>不是推理结果，是原始证据文件的透传读取器</strong>：遍历 <code>AppDump/fault_diagnosis/</code> 下所有文件（排除 <code>sync_property_trace.log</code>），按扩展名分三类读取：</p>
+<ul>
+<li><code>.tar.gz</code> → 流式读取 tar 成员，单成员内容截断至 50000 字符，总体积上限 256 KiB</li>
+<li><code>.db</code> → 尝试用 <code>better-sqlite3</code> 打开，逐表 <code>SELECT * LIMIT 200</code>，读不到时静默降级为提示字符串</li>
+<li>其余（含 <code>.json</code>）→ 直接按 UTF-8 读取全文</li>
+</ul>
+<p>返回 <code>{Files: [{Name, Type, Content, Size}], Total}</code>，即<strong>未加工的诊断证据原文</strong>——真正的&quot;诊断&quot;发生在下游（见 business-logic.md 的智能体分析链路）。</p>
+<h3>Issue（智能体诊断·结构化问题，MCP 工具 <code>log_reviewer_analysis_upsert_issue</code> 的入参 schema，<code>mcp/register.js</code>）</h3>
+<p><strong>这是本产品第二条、也是更核心的诊断链路</strong>——由外部 AI Agent（经 MCP）产出，Host 只做接收与展示，不做推理：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>约束</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>issueId</code></td>
+<td>string</td>
+<td>同一 issue 多次修正共享此 ID</td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td>integer</td>
+<td><strong>同一 issueId 的 revision 必须单调递增</strong>（业务规则，非纯展示）</td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td>enum</td>
+<td><code>critical / high / medium / low</code></td>
+</tr>
+<tr>
+<td><code>urgency</code></td>
+<td>number</td>
+<td><code>0–100</code></td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>number</td>
+<td><code>0–1</code></td>
+</tr>
+<tr>
+<td><code>evidence[]</code></td>
+<td><code>{source, location?, excerpt}[]</code>，<code>minItems: 1</code></td>
+<td><strong><code>excerpt</code> 必须是原始日志片段，禁止 Agent 总结改写</strong>（schema description 原文强制要求）</td>
+</tr>
+<tr>
+<td><code>ragAssessment</code></td>
+<td>object，<code>minItems: 1</code> references</td>
+<td><code>sourceScope</code> 必须为 <code>&#39;fault_cases&#39;</code>（<strong>限定只能用故障案例知识库，不允许通用检索</strong>）；<code>query</code>（实际发给 RAG 的查询）+ <code>assessment</code>（RAG 依据如何支撑 severity/urgency 的说明）+ <code>references[]</code>（命中的原始片段）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>枚举映射（面向设计的翻译）</strong>：
+<code>severity: critical/high/medium/low</code> → UI 应译为「严重 / 高 / 中 / 低」，不能直接展示英文枚举值。
+<code>urgency</code>（0–100）与 <code>confidence</code>（0–1）是两个独立维度（紧迫度 × 可信度），不能合并成一个分数——一条&quot;高置信度但不紧急&quot;和&quot;低置信度但很紧急&quot;的问题，处置优先级完全不同，UI 必须分别可见。</p>
+</blockquote>
+<h3>分析会话配置（<code>bmcstudio.logReviewer.analysisTopN</code>，<code>package.json</code> contributes.configuration）</h3>
+<pre><code>类型：integer，默认 10，范围 1–50
+生效范围：新分析会话；MCP complete 的 topN 参数不允许覆盖用户设置（register.js 注释原文：&quot;Host 不允许它覆盖会话创建时的用户设置&quot;）
+</code></pre>
+<p>→ 这是一条<strong>服务端强制的用户主权规则</strong>：AI Agent 可以在 <code>log_reviewer_analysis_complete</code> 里回传它认为的 topN，但 Host 不采纳，始终以用户在设置里配的值为准。</p>
+<h3>机型 Profile（<code>backend/machines/registry.js</code>）</h3>
+<pre><code>resolveProfile(ctx) = PROFILES.find(p =&gt; p.matches(ctx)) ?? GENERIC_PROFILE
+PROFILES = [BC83_PROFILE]   // 当前只注册了一个具体机型
+</code></pre>
+<p><code>BC83_PROFILE</code> 内含 <code>component-uids.json</code>（组件 UID 映射表）。架构上是&quot;策略模式，可插拔多机型&quot;，<strong>但当前实现只有 1 个具体机型 + 1 个通用兜底</strong>，&quot;多机型支持&quot;是架构承诺而非当前已验证能力——写入 G 注意事项 / 待确认清单。</p>
+<h3>路由清单（<code>shared/routes.js</code>，42 个只读 route，按域分组）</h3>
+<table>
+<thead>
+<tr>
+<th>域</th>
+<th>route</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>概览/健康</td>
+<td><code>overview</code> <code>overviewsummary</code> <code>genericinfo</code> <code>productinfo</code></td>
+</tr>
+<tr>
+<td>硬件清单</td>
+<td><code>fru</code> <code>cpuinfo</code> <code>meminfo</code> <code>storageinfo</code> <code>psuinfo</code> <code>faninfo</code> <code>netadapter</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td><code>apprevision</code> <code>packageinfo</code></td>
+</tr>
+<tr>
+<td>告警/传感器</td>
+<td><code>events</code> <code>sensorinfo</code></td>
+</tr>
+<tr>
+<td>日志</td>
+<td><code>applog</code> <code>frameworklog</code> <code>maintenancelog</code> <code>seriallog</code> <code>journalctl</code></td>
+</tr>
+<tr>
+<td>诊断</td>
+<td><code>faultdiag</code> <code>detection-report</code></td>
+</tr>
+<tr>
+<td>操作</td>
+<td><code>operationlog</code> <code>cmdhistory</code></td>
+</tr>
+<tr>
+<td>性能</td>
+<td><code>perfinfo</code> <code>topinfo</code> <code>memusage</code></td>
+</tr>
+<tr>
+<td>调速</td>
+<td><code>cooling</code> <code>pidconfig</code> <code>cooling_policies</code>（别名 <code>cooling-policies</code>）</td>
+</tr>
+<tr>
+<td>功率/温度</td>
+<td><code>powerstats</code> <code>inlettemp</code></td>
+</tr>
+<tr>
+<td>CSR/丝印/线缆/架构</td>
+<td><code>csrinfo</code> <code>silkinfo</code> <code>cable</code> <code>arch_diagram</code></td>
+</tr>
+<tr>
+<td>驱动/Trace/启动</td>
+<td><code>driverinfo</code> <code>synctrace</code> <code>startuptimeline</code></td>
+</tr>
+<tr>
+<td>树/读文件</td>
+<td><code>tree</code> <code>read</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>② 魔法值标注</h2>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>魔法值</th>
+<th>含义</th>
+<th>UI 处理要求</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GenericInfo.PowerState</code></td>
+<td>硬编码 <code>&#39;On&#39;</code></td>
+<td>非真实读数，代码占位</td>
+<td><strong>不应作为可信状态展示</strong>，或需标注数据来源受限</td>
+</tr>
+<tr>
+<td><code>GenericInfo.IndicatorLEDState</code></td>
+<td>硬编码 <code>&#39;Off&#39;</code></td>
+<td>同上</td>
+<td>同上</td>
+</tr>
+<tr>
+<td><code>GenericInfo.FanSupported/KVMSupported</code></td>
+<td>硬编码 <code>true</code></td>
+<td>未按机型区分</td>
+<td>不应作为&quot;该机型是否支持风扇&quot;的判断依据</td>
+</tr>
+<tr>
+<td><code>DetectionItem.severity</code></td>
+<td>规则版永远是 <code>&#39;Warning&#39;</code></td>
+<td>规则引擎无法产出 Critical/Major</td>
+<td>UI 若按 severity 做红黄绿分级，规则版数据只会落在黄色一档——需向用户说明&quot;当前仅覆盖操作失败类问题&quot;</td>
+</tr>
+<tr>
+<td><code>assertedN</code> / <code>perfN</code></td>
+<td>恒为 <code>0</code></td>
+<td>告警扫描、性能异常扫描代码路径被禁用</td>
+<td><strong>不能让用户误以为&quot;0 条告警异常&quot;是真实巡检结果</strong>——UI 必须显式声明这两类扫描当前未启用，否则是一个会误导现场工程师的严重缺陷</td>
+</tr>
+<tr>
+<td><code>ragAssessment.sourceScope</code></td>
+<td>只允许字面量 <code>&#39;fault_cases&#39;</code></td>
+<td>Schema 级强制，非运行时校验</td>
+<td>提示&quot;仅基于故障案例知识库检索&quot;字样，管理用户预期（不是全网检索）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>③ 实体关系图</h2>
+<pre><code>Dump 目录（.tar.gz/.tgz/.tar/.zip 或已解压目录）
+└── AppDump/                        ← 结构化数据根
+    ├── event/sel.txt                → Health/HealthSummary/CurrentTime 的来源
+    ├── product_mgmt, bmc_network     → GenericInfo 各字段
+    ├── frudata/fruinfo.txt           → ProductInfo.Product
+    ├── firmware_mgmt/*.txt           → ProductInfo.Firmware[] + BMC/BIOS 版本
+    └── fault_diagnosis/              → FaultDiag.Files[]（原始证据，非结论）
+└── LogDump/                        ← 原始滚动日志根
+    ├── app.log*(.gz)                → DetectionItem 的错误证据来源
+    └── operation.log*(.gz)          → DetectionItem 的失败事件来源
+
+DetectionItem（规则版，本地生成）─┐
+                                    ├─→ 一起喂给 MCP 客户端（外部 AI Agent）
+FaultDiag.Files[]（原始证据）  ────┘        │
+                                             ▼
+                          Agent 结合 openubmc_kb_query（RAG，限 fault_cases）
+                                             │
+                                             ▼
+                          Issue[]（upsert_issue 流式回传，revision 递增）
+                                             │
+                                             ▼
+                          analysis_complete（TopN 快照，解锁 PDF 导出）
+</code></pre>
+<p>「本地标识」vs「全局唯一 ID」：<code>issueId</code> 由 Agent 生成、Host 侧只做幂等校验，<strong>不是 Host 分配的全局 ID</strong>——同一 <code>eventId</code>（每次回调的唯一标识）幂等，但 <code>issueId</code> 本身的唯一性完全依赖 Agent 自律，Host 未见对 issueId 冲突做防护（写入待确认清单）。</p>
+<h2>④ 动态字段标注</h2>
+<pre><code>mdbGetFirst(base, module, objectPath, prop)
+→ 三段式动态查询语法：模块名·对象路径·属性名，运行时拼路径读文本快照
+→ 不是固定 schema 的强类型对象，UI/文档层不能假设某个属性一定存在
+→ 几乎所有 handler 的取值都对空结果做了 `|| &#39;默认值&#39;` 兜底（如 `|| &#39;&#39;`、`|| &#39;Normal&#39;`），
+  这些兜底值与&quot;MDB 里真实读到该值&quot;在语义上不可区分——是本产品最大的一类隐性魔法值来源
+</code></pre>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

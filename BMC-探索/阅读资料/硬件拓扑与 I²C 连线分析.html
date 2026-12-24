@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>硬件拓扑与 I²C 连线分析 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>硬件拓扑展开视图 — I²C 连线分析文档</h1>
+<blockquote>
+<p>对应视图：openUBMC CSR 拓扑编辑器 → 硬件拓扑 → <strong>展开视图</strong>（开启&quot;I²C连线&quot;图层）<br>代码文件：<code>csr-topology-editor/web-app/src/components/HardwareTopologyCanvas.tsx</code></p>
+</blockquote>
+<hr>
+<h2>一、视图整体思路</h2>
+<p>展开视图（Expanded View）将系统中每块硬件板卡单独渲染成一张卡片，并在卡片之间用连线表达物理信号通路。连线分两种协议层：</p>
+<table>
+<thead>
+<tr>
+<th>连线类型</th>
+<th>样式</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>PCIe 连线</strong></td>
+<td>实线 + 箭头</td>
+<td>高速数据通道（Hisport / CEM / OCP）</td>
+</tr>
+<tr>
+<td><strong>I²C 管理总线</strong></td>
+<td>虚线 + 箭头</td>
+<td>BMC 管理通道，用于健康监控、固件升级、传感器读取</td>
+</tr>
+</tbody></table>
+<p>I²C 连线的方向是：<strong>PSR（BMC 主控）→ 各外围板卡</strong>，即 PSR 是 I²C 总线主设备（Master），其余板卡是从设备（Slave）。这与物理拓扑图中&quot;主板发出虚线连到各子板&quot;的含义完全一致。</p>
+<hr>
+<h2>二、Hover Tooltip 字段解释</h2>
+<p>悬停任意 I²C 虚线时，弹出如下信息卡：</p>
+<pre><code>协议      I²C
+方向      PSR → CLU
+发送方    BC83RCIA
+接收方    BC83FDCA
+入口总线  I²C_2
+入口芯片  Smc_ExpBoardSMC
+</code></pre>
+<h3>字段含义</h3>
+<h4>协议（Protocol）</h4>
+<p>当前连线所使用的通信协议。I²C（Inter-Integrated Circuit）是一种两线串行总线，在 BMC 固件中用于：</p>
+<ul>
+<li>读取温度传感器（LM75）</li>
+<li>读写板卡 EEPROM（VPD 信息）</li>
+<li>控制 SMC（子板管理控制器）进行固件升级</li>
+</ul>
+<h4>方向（Direction）</h4>
+<p><code>fromType → toType</code>，表示 <strong>数据流的起点和终点板卡类型</strong>。I²C 管理总线中 PSR 始终是发起方（Master），其余类型（CLU/BCU/IEU/SEU/EXU）是响应方（Slave）。</p>
+<h4>发送方 / 接收方（fromName / toName）</h4>
+<p>具体的板卡 UID 名称（如 BC83RCIA 是 PSR 板，BC83FDCA 是 CLU 风扇板），来自 SR 文件中的 <code>Unit.Name</code> 字段。一个类型可能有多块实例，所以需要显示具体型号。</p>
+<h4>入口总线（Entry Bus）</h4>
+<p><strong>这是最关键的字段。</strong></p>
+<p>每块外围板卡的 <code>ManagementTopology</code> 中，<code>Anchor</code> 下挂了若干总线（Buses）。其中有一条总线专门用于接收来自主板 PSR 的 I²C 信号，这条总线就叫<strong>入口总线</strong>。</p>
+<p>识别方式：找到挂载了 <code>Smc_ExpBoardSMC</code> 芯片的那条总线。</p>
+<pre><code class="language-json">// 以 CLU 风扇板为例（SR 文件 ManagementTopology）
+{
+  &quot;Anchor&quot;: { &quot;Buses&quot;: [&quot;I2c_2&quot;, &quot;I2c_4&quot;] },
+  &quot;I2c_2&quot;: {
+    &quot;Chips&quot;: [&quot;Smc_ExpBoardSMC&quot;],     ← 这条总线就是入口总线
+    &quot;Connectors&quot;: [&quot;Connector_Fan1DualSensor&quot;, ...]
+  }
+}
+</code></pre>
+<p>不同板卡类型的入口总线名称不同：</p>
+<table>
+<thead>
+<tr>
+<th>板卡类型</th>
+<th>入口总线示例</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CLU 风扇板</td>
+<td><code>I²C_2</code></td>
+<td>标准 I²C 总线编号</td>
+</tr>
+<tr>
+<td>BCU CPU板</td>
+<td><code>I²C_2</code></td>
+<td>同上</td>
+</tr>
+<tr>
+<td>EXU 扩展板</td>
+<td><code>I²C_2</code></td>
+<td>同上</td>
+</tr>
+<tr>
+<td>SEU 背板</td>
+<td><code>I²C_2</code></td>
+<td>同上</td>
+</tr>
+<tr>
+<td>IEU 扩展卡</td>
+<td><code>Hisport_0</code></td>
+<td>通过高速端口传输，内部再走 I²C</td>
+</tr>
+<tr>
+<td>PSR BMC板</td>
+<td>（自身是主控，无入口）</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>为什么 IEU 是 Hisport_0？</strong><br>IEU（Riser Card）没有独立的物理 I²C 接口，它通过 PCIe Hisport 连接到 BCU，BCU 再将管理 I²C 信号转发进来。SR 文件中的 <code>Anchor → Hisport_0 → Pca9545_PCA9545</code> 拓扑正是这一结构的代码表达。</p>
+</blockquote>
+<h4>入口芯片（Entry Chip）</h4>
+<p>固定为 <code>Smc_ExpBoardSMC</code>（SMC = Sub-Board Management Controller，子板管理控制器）。</p>
+<p>这是每块外围板卡上必须存在的标准芯片，I²C 地址固定为 <code>0x60</code>。PSR 通过 I²C 访问它来：</p>
+<ul>
+<li>下发固件升级命令</li>
+<li>读取板卡健康状态</li>
+<li>触发板卡复位</li>
+</ul>
+<p><code>Smc_ExpBoardSMC</code> 是整个 I²C 管理总线的&quot;物理终点&quot;，因此在视图中高亮（蓝色发光边框），并作为入口总线连线的对齐锚点。</p>
+<hr>
+<h2>三、连线绘制逻辑</h2>
+<h3>3.1 方向定义（BOARD_CONNECTIONS）</h3>
+<pre><code class="language-typescript">// HardwareTopologyCanvas.tsx
+const BOARD_CONNECTIONS = [
+  // I²C：左=PSR(主控/input)，右=各板卡(slave/output)
+  { fromType: &#39;PSR&#39;, toType: &#39;BCU&#39;, label: &#39;I²C 管理总线&#39;, color: &#39;#0ea5e9&#39;, style: &#39;dashed&#39; },
+  { fromType: &#39;PSR&#39;, toType: &#39;CLU&#39;, label: &#39;I²C 管理总线&#39;, color: &#39;#0ea5e9&#39;, style: &#39;dashed&#39; },
+  { fromType: &#39;PSR&#39;, toType: &#39;IEU&#39;, label: &#39;I²C 管理总线&#39;, color: &#39;#0ea5e9&#39;, style: &#39;dashed&#39; },
+  { fromType: &#39;PSR&#39;, toType: &#39;EXU&#39;, label: &#39;I²C 管理总线&#39;, color: &#39;#0ea5e9&#39;, style: &#39;dashed&#39; },
+  { fromType: &#39;PSR&#39;, toType: &#39;SEU&#39;, label: &#39;I²C 管理总线&#39;, color: &#39;#0ea5e9&#39;, style: &#39;dashed&#39; },
+  // PCIe：实线
+  { fromType: &#39;BCU&#39;, toType: &#39;IEU&#39;, label: &#39;PCIe Hisport↔UBCDD&#39;, color: &#39;#3b82f6&#39;, style: &#39;solid&#39; },
+  ...
+];
+</code></pre>
+<h3>3.2 入口总线查找（getI2cEntryInfo）</h3>
+<pre><code class="language-typescript">function getI2cEntryInfo(board: HwBoard): { y: number; busId: string } {
+  // 找到挂载了 Smc_ExpBoardSMC 的总线
+  const anchorBuses = board.topoNodes.filter(n =&gt; n.parent === &#39;Anchor&#39;);
+  const mgmtBusIdx = anchorBuses.findIndex(bus =&gt;
+    board.topoNodes.some(n =&gt; n.parent === bus.id &amp;&amp; n.id === &#39;Smc_ExpBoardSMC&#39;)
+  );
+  const bus = anchorBuses[Math.max(0, mgmtBusIdx)];
+  return {
+    y: /* 该总线在卡片中的 Y 坐标 */,
+    busId: bus?.id ?? &#39;&#39;,  // e.g. &quot;I2c_2&quot; 或 &quot;Hisport_0&quot;
+  };
+}
+</code></pre>
+<h3>3.3 连线终点对齐到入口总线</h3>
+<pre><code class="language-typescript">// I²C 连线终点不是板卡中心，而是对齐到 Smc_ExpBoardSMC 所在总线的 Y 位置
+const entryInfo = conn.style === &#39;dashed&#39; ? getI2cEntryInfo(tb) : null;
+const toEntryY = entryInfo ? entryInfo.y : BOARD_H / 2;
+const ty = tp.y + toEntryY;  // 精确对齐到入口总线行
+
+// 贝塞尔曲线路径
+const d = `M ${fx} ${fy} C ${cp1x} ${fy} ${cp2x} ${ty} ${tx} ${ty}`;
+</code></pre>
+<h3>3.4 板卡左侧入口端口指示器</h3>
+<pre><code class="language-typescript">// BoardNode 组件：在卡片左边缘绘制蓝色圆点，标明 I²C 信号进入的确切位置
+{i2cEntryY !== null &amp;&amp; cvs.showI2C &amp;&amp; (
+  &lt;div style={{
+    position: &#39;absolute&#39;,
+    left: -8,
+    top: i2cEntryY - 6,      // 与入口总线行对齐
+    width: 12, height: 12,
+    borderRadius: &#39;50%&#39;,
+    background: &#39;#0ea5e9&#39;,   // 蓝色 = I²C 信号
+    boxShadow: &#39;0 0 6px rgba(14,165,233,0.7)&#39;,
+  }} /&gt;
+)}
+</code></pre>
+<hr>
+<h2>四、板卡内部 I²C 结构（MiniBusDiagram）</h2>
+<p>每张板卡卡片内展示了该板卡的 I²C 内部拓扑，来自 SR 文件的 <code>ManagementTopology</code> 字段。</p>
+<pre><code>板卡卡片（BoardNode）
+├── 标题：BC83FDCA (CLU)
+├── I²C_1 ─── [CpuBrdSMC] [BCU_EEPROM] ...    ← 内部总线
+├── I²C_2 ← PSR I²C ──── [Smc_ExpBoardSMC]    ← 入口总线（蓝色标注）
+├── I²C_8
+└── JTAG_1 ── [Cpld_1]
+</code></pre>
+<ul>
+<li>入口总线旁有 <code>← PSR I²C</code> 徽章标注</li>
+<li><code>Smc_ExpBoardSMC</code> 芯片节点用蓝色发光边框高亮，与外部 I²C 虚线在视觉上形成&quot;同一根线&quot;的连续感</li>
+</ul>
+<hr>
+<h2>六、Connector 概念的两层含义</h2>
+<p>代码中出现的 &quot;Connector&quot; 有<strong>两种完全不同的含义</strong>，需严格区分：</p>
+<hr>
+<h3>6.1 TopoNode Connector（拓扑节点连接器）</h3>
+<p><strong>定义</strong>：<code>ManagementTopology</code> 树中 <code>type: &quot;connector&quot;</code> 的 <code>TopoNode</code> 节点。它<strong>不是板卡间的物理边连接器</strong>，而是某个物理插槽/接口在 I²C 管理层面的抽象节点。</p>
+<p><strong>作用</strong>：PSR 通过 I²C 总线可以侦测该插槽的 <strong>在位信号（Presence）</strong> 和 <strong>侧带信号（Sideband）</strong>，例如：</p>
+<ul>
+<li>风扇是否插入 → <code>Connector_Fan1DualSensor</code></li>
+<li>PCIe 卡是否插入 → <code>Connector_PCIE_SLOT2</code></li>
+</ul>
+<p><strong>在数据中的分布</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>板卡</th>
+<th>I²C 总线</th>
+<th>Connector 节点示例</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CLU 风扇板</td>
+<td><code>I2c_2</code></td>
+<td><code>Connector_Fan1DualSensor</code> … <code>Connector_Fan8DualSensor</code></td>
+<td>8 个风扇位在位检测</td>
+</tr>
+<tr>
+<td>BCU CPU板</td>
+<td><code>I2c_1</code></td>
+<td><code>Connector_DIMM0</code> … <code>Connector_Module0</code> 等 25个</td>
+<td>内存/扩展模块插槽在位</td>
+</tr>
+<tr>
+<td>IEU 扩展卡</td>
+<td><code>I2cMux_Pca9545_PCA9545_2</code></td>
+<td><code>Connector_PCIE_SLOT2</code></td>
+<td>PCIe 槽在位（经 I²C Mux 管理）</td>
+</tr>
+<tr>
+<td>IEU 扩展卡</td>
+<td><code>I2cMux_Pca9545_PCA9545_3</code></td>
+<td><code>Connector_PCIE_SLOT3</code></td>
+<td>PCIe 槽在位（经 I²C Mux 管理）</td>
+</tr>
+</tbody></table>
+<pre><code class="language-json">// CLU ManagementTopology 示例
+{
+  &quot;I2c_2&quot;: {
+    &quot;Chips&quot;: [&quot;Smc_ExpBoardSMC&quot;],
+    &quot;Connectors&quot;: [
+      &quot;Connector_Fan1DualSensor&quot;,
+      &quot;Connector_Fan2DualSensor&quot;,
+      ...
+    ]
+  }
+}
+</code></pre>
+<hr>
+<h3>6.2 BusinessConnector（业务连接器）</h3>
+<p><strong>定义</strong>：SR 文件顶层 <code>businessConnectors[]</code> 数组中的条目，描述<strong>板卡间的物理边缘连接器</strong>（PCIe 插槽、高速端口等）。</p>
+<p><strong>关键字段</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>连接器唯一标识，如 <code>BusinessConnector_4</code></td>
+</tr>
+<tr>
+<td><code>direction</code></td>
+<td><code>Upstream</code>（该板卡是接收方）/ <code>Downstream</code>（该板卡是提供方）</td>
+</tr>
+<tr>
+<td><code>connType</code></td>
+<td>连接类型：<code>UBCDD</code>、<code>PCIe CEM</code>、<code>SAS</code>、<code>UBC</code></td>
+</tr>
+<tr>
+<td><code>refConnector</code></td>
+<td><strong>关键桥接字段</strong>，见第七节</td>
+</tr>
+</tbody></table>
+<p><strong>在数据中的分布</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>板卡</th>
+<th>businessConnectors 数量</th>
+<th>典型 connType</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BCU CPU板</td>
+<td>0（无独立业务连接器字段）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CLU 风扇板</td>
+<td>0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>IEU 扩展卡</td>
+<td>3</td>
+<td>1× UBCDD Upstream + 2× PCIe CEM Downstream</td>
+</tr>
+<tr>
+<td>SEU 背板</td>
+<td>9</td>
+<td>1× UBC Upstream + 8× SAS Downstream</td>
+</tr>
+<tr>
+<td>PSR BMC板</td>
+<td>0</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<hr>
+<h3>6.3 两种 Connector 的对比</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>TopoNode Connector</th>
+<th>BusinessConnector</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>位置</strong></td>
+<td><code>ManagementTopology</code> 树节点</td>
+<td>SR 顶层 <code>businessConnectors[]</code></td>
+</tr>
+<tr>
+<td><strong>物理含义</strong></td>
+<td>插槽在位检测节点（I²C 可读）</td>
+<td>板卡间物理边连接器</td>
+</tr>
+<tr>
+<td><strong>协议层</strong></td>
+<td>I²C 管理平面</td>
+<td>PCIe / SAS / UBC 数据平面</td>
+</tr>
+<tr>
+<td><strong>跨板</strong></td>
+<td>仅表示本板上的插槽状态，不跨板</td>
+<td>描述跨板连接关系（有 fromBoard/toBoard）</td>
+</tr>
+<tr>
+<td><strong>在视图中</strong></td>
+<td>体现为板卡卡片内 MiniBusDiagram 的子节点</td>
+<td>驱动画布上 PCIe 实线连线的生成</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>七、refConnector — I²C 与 PCIe 的代码桥接字段</h2>
+<p><code>BusinessConnector.refConnector</code> 是连接 <strong>PCIe 物理层</strong>与 <strong>I²C 管理层</strong>的关键字段。</p>
+<h3>7.1 字段含义</h3>
+<p>当一块板卡提供 PCIe CEM 下游槽（<code>Downstream</code>），该槽的 <strong>物理在位和侧带状态</strong>是由 I²C 管理总线来读取的。<code>refConnector</code> 字段就记录了&quot;哪一个 TopoNode Connector 负责管理这个 PCIe 槽&quot;：</p>
+<pre><code class="language-json">// IEU 扩展卡 businessConnectors 示例（简化）
+{
+  &quot;id&quot;: &quot;BusinessConnector_Down_2&quot;,
+  &quot;direction&quot;: &quot;Downstream&quot;,
+  &quot;connType&quot;: &quot;PCIe CEM X8&quot;,
+  &quot;refConnector&quot;: &quot;Connector_PCIE_SLOT2&quot;   ← 指向本板 TopoNode 中的管理节点
+}
+</code></pre>
+<pre><code class="language-json">// 对应的 ManagementTopology（I²C 侧）
+{
+  &quot;Hisport_0&quot;: {
+    &quot;Chips&quot;: [&quot;Smc_ExpBoardSMC&quot;],
+    &quot;I2cMux_Pca9545_PCA9545_2&quot;: {
+      &quot;Connectors&quot;: [&quot;Connector_PCIE_SLOT2&quot;]   ← 同一个 ID，从这里读在位
+    }
+  }
+}
+</code></pre>
+<h3>7.2 桥接关系图</h3>
+<pre><code>PCIe 数据平面                    I²C 管理平面
+─────────────────                ─────────────────────────────
+BusinessConnector_Down_2         Hisport_0
+  connType: PCIe CEM    ──────►    └─ I2cMux_Pca9545_PCA9545_2
+  refConnector: ─────────────────────   └─ Connector_PCIE_SLOT2
+</code></pre>
+<h3>7.3 当前视图中的使用情况</h3>
+<p>目前 <code>HardwareTopologyCanvas.tsx</code> 的连线生成逻辑<strong>仅读取 <code>businessConnectors</code> 的 <code>connType</code> 和 <code>direction</code></strong> 来决定画哪条 PCIe 实线，<strong>尚未读取 <code>refConnector</code></strong> 来在视图中标注&quot;这条 PCIe 线的在位管理由哪条 I²C 总线负责&quot;。</p>
+<p>这意味着：当前展开视图中，PCIe 实线和 I²C 虚线在视觉上是<strong>相互独立的两套线</strong>，虽然物理上同一根 Hisport 线缆同时承载两者。</p>
+<hr>
+<h2>八、板卡内部 I²C 结构：非 PSR 管理总线</h2>
+<p>当前展开视图只展示了&quot;PSR → 各板卡&quot;这一管理路径（入口总线），但实际上每块板卡内部还存在<strong>独立的板内 I²C 子网络</strong>，用于板内自管理。</p>
+<h3>8.1 各板卡的内部 I²C 总线</h3>
+<h4>CLU 风扇板</h4>
+<table>
+<thead>
+<tr>
+<th>总线</th>
+<th>芯片/连接器</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>I2c_2</code></td>
+<td><code>Smc_ExpBoardSMC</code>（入口）</td>
+<td>PSR 管理入口（已在视图中显示）</td>
+</tr>
+<tr>
+<td><code>I2c_4</code></td>
+<td><code>Smc_FanBoardSMC</code> + <code>Eeprom_CLU</code> + <code>Chip_Fan_PWM</code></td>
+<td><strong>风扇板内部自管理</strong>：自身 SMC、VPD 读写、风扇 PWM 控制</td>
+</tr>
+</tbody></table>
+<h4>BCU CPU板</h4>
+<table>
+<thead>
+<tr>
+<th>总线</th>
+<th>芯片/连接器</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>I2c_2</code></td>
+<td><code>Smc_ExpBoardSMC</code>（入口）</td>
+<td>PSR 管理入口</td>
+</tr>
+<tr>
+<td><code>I2c_1</code></td>
+<td><code>Smc_CpuBrdSMC</code> + <code>Eeprom_BCU</code> + 25个Connector节点</td>
+<td><strong>CPU板内部自管理</strong>：CPU板 SMC、VPD、内存插槽在位</td>
+</tr>
+<tr>
+<td><code>Hisport_0</code>~`Hisport_21`</td>
+<td>各 PCIe Hisport 端口</td>
+<td>面向 IEU 的高速 PCIe 通道（数据+管理）</td>
+</tr>
+</tbody></table>
+<h4>SEU 背板</h4>
+<table>
+<thead>
+<tr>
+<th>总线</th>
+<th>芯片/连接器</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>I2c_2</code></td>
+<td><code>Smc_ExpBoardSMC</code>（入口）</td>
+<td>PSR 管理入口</td>
+</tr>
+<tr>
+<td><code>I2c_5</code></td>
+<td><code>Smc_EnclSMC</code> + <code>Eeprom_SEU</code></td>
+<td><strong>背板自管理</strong>：机框 SMC、VPD 读写</td>
+</tr>
+</tbody></table>
+<h4>IEU 扩展卡（特殊）</h4>
+<table>
+<thead>
+<tr>
+<th>总线</th>
+<th>芯片/连接器</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Hisport_0</code></td>
+<td><code>Smc_ExpBoardSMC</code>（入口）+ I²C Mux 树</td>
+<td>PSR 管理入口（经 BCU Hisport 转发）</td>
+</tr>
+<tr>
+<td><code>I2cMux_Pca9545_PCA9545_2</code></td>
+<td><code>Connector_PCIE_SLOT2</code></td>
+<td>PCIe 槽 2 在位管理（挂在 I²C Mux 下）</td>
+</tr>
+<tr>
+<td><code>I2cMux_Pca9545_PCA9545_3</code></td>
+<td><code>Connector_PCIE_SLOT3</code></td>
+<td>PCIe 槽 3 在位管理</td>
+</tr>
+</tbody></table>
+<h3>8.2 内部 I²C 是否存在跨板关联？</h3>
+<p><strong>结论：当前 SR 数据中，板内 I²C 子网络（非入口总线）不存在直接的跨板 I²C 连接。</strong></p>
+<p>分析依据：</p>
+<ul>
+<li>所有 <code>refConnector</code> 引用均指向<strong>同一块板卡</strong>的 TopoNode Connector，没有跨板指向</li>
+<li><code>Smc_FanBoardSMC</code>（CLU）、<code>Smc_CpuBrdSMC</code>（BCU）、<code>Smc_EnclSMC</code>（SEU）均只服务本板</li>
+<li>IEU 的 I²C 子树（Pca9545 Mux）虽然从物理上通过 BCU Hisport 接入，但在拓扑数据中它被归属于 IEU 板自己的 <code>ManagementTopology</code></li>
+</ul>
+<p><strong>特殊情况 — IEU 的 I²C 可达性：</strong></p>
+<pre><code>PSR (I²C Master)
+  └─ I²C 物理线 ──► BCU (中继)
+                      └─ Hisport (PCIe 侧带信道) ──► IEU
+                                                      ├─ Smc_ExpBoardSMC  (I²C 入口)
+                                                      └─ I2cMux_Pca9545
+                                                           ├─ Connector_PCIE_SLOT2
+                                                           └─ Connector_PCIE_SLOT3
+</code></pre>
+<p>IEU 的 I²C 子树在<strong>物理上由 PSR 通过 BCU Hisport 转发</strong>，但在<strong>数据模型上属于 IEU 自己的 ManagementTopology</strong>。因此展开视图将其作为 IEU 内部结构展示，入口总线标注为 <code>Hisport_0</code>。</p>
+<h3>8.3 I²C 线与 PCIe 线的关系</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>PCIe 连线（实线）</th>
+<th>I²C 连线（虚线）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>协议</strong></td>
+<td>PCIe Gen4/Gen5</td>
+<td>I²C（400 kHz）</td>
+</tr>
+<tr>
+<td><strong>用途</strong></td>
+<td>高速数据传输（NVMe、GPU 等）</td>
+<td>低速管理（固件、健康、VPD）</td>
+</tr>
+<tr>
+<td><strong>物理载体</strong></td>
+<td>独立 PCIe 差分对</td>
+<td>对于 Hisport：复用同一根线缆的侧带信号</td>
+</tr>
+<tr>
+<td><strong>在视图中</strong></td>
+<td>蓝色实线，板卡到板卡</td>
+<td>蓝色虚线，PSR 到各板卡</td>
+</tr>
+<tr>
+<td><strong>代码桥接</strong></td>
+<td><code>businessConnectors[].connType</code></td>
+<td><code>businessConnectors[].refConnector → TopoNode Connector</code></td>
+</tr>
+</tbody></table>
+<p><strong>同一物理 Hisport 线缆同时承载两者：</strong></p>
+<ul>
+<li>主差分对 = PCIe 数据通道（实线表示）</li>
+<li>侧带线对 = I²C 管理通道（虚线表示）</li>
+</ul>
+<p>当前视图将两者画成两条独立的线，但它们实际上是同一根物理线缆的两个信号面。</p>
+<hr>
+<h2>九、当前视图的局限性与可扩展方向</h2>
+<p>当前展开视图展示的是<strong>第一层管理路径</strong>（PSR → 各板卡入口总线），以下内容<strong>尚未纳入视图</strong>，但技术上可实现：</p>
+<h3>9.1 板内 I²C 子网络（非入口总线）</h3>
+<p>目前每块板卡的 <code>MiniBusDiagram</code> 会显示所有总线（含内部总线），但内部 I²C 总线（如 <code>I2c_4/Smc_FanBoardSMC</code>）的<strong>跨板语义尚未体现</strong>。</p>
+<p><strong>可扩展方向</strong>：</p>
+<ul>
+<li>在卡片内对内部总线添加标注，区分&quot;PSR 管理入口&quot;和&quot;板内自管理&quot;（已部分实现：入口总线有 <code>← PSR I²C</code> 徽章）</li>
+<li>增加图例说明两类 I²C 总线的不同颜色</li>
+</ul>
+<h3>9.2 PCIe 线与 I²C 管理节点的联动高亮</h3>
+<p>当用户 Hover PCIe 实线时，可同时高亮对应的 <code>refConnector</code> I²C 管理节点，表达&quot;这条 PCIe 线的在位管理是由这个 I²C 节点负责的&quot;。</p>
+<p><strong>实现思路</strong>：</p>
+<pre><code class="language-typescript">// PCIe 实线 hover 时，查找 refConnector 并高亮
+const refNode = toBoard.topoNodes.find(n =&gt; n.id === conn.refConnector);
+if (refNode) highlightTopoNode(refNode.id);
+</code></pre>
+<h3>9.3 Hisport I²C 转发路径（PSR→BCU→IEU）</h3>
+<p>当前 IEU 的 I²C 入口显示为 <code>Hisport_0</code>，但视图并未画出<strong>PSR → BCU → IEU 的两段 I²C 路径</strong>（先走 PSR→BCU I²C，再由 BCU Hisport 转发到 IEU）。</p>
+<p><strong>可扩展方向</strong>：在 PSR→IEU 虚线的 Tooltip 中增加&quot;经由 BCU 中继&quot;说明，或在视图中增加一段折线经过 BCU 而不是直连 PSR→IEU。</p>
+<h3>9.4 Connector 在位状态（实时数据）</h3>
+<p>TopoNode Connector 节点目前仅作为静态拓扑展示，未接入实时传感器数据。</p>
+<p><strong>可扩展方向</strong>：若有 BMC 实时数据推送，可在对应的 Connector 节点上显示在位状态（已插入/空槽）颜色标注。</p>
+<hr>
+<h2>五、视图设计原则总结</h2>
+<table>
+<thead>
+<tr>
+<th>设计原则</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>左=输入，右=输出</strong></td>
+<td>PSR 固定在最左列，连线箭头向右指向各板卡</td>
+</tr>
+<tr>
+<td><strong>外部线 → 内部结构连通</strong></td>
+<td>I²C 虚线终点精确对齐到板卡内部入口总线行，端口圆点作为视觉锚点</td>
+</tr>
+<tr>
+<td><strong>同一根物理线的可追溯性</strong></td>
+<td>外部虚线颜色（<code>#0ea5e9</code>）、端口圆点颜色、内部 <code>← PSR I²C</code> 标签、<code>Smc_ExpBoardSMC</code> 高亮色统一为同一蓝色系</td>
+</tr>
+<tr>
+<td><strong>Hover 可读性</strong></td>
+<td>悬停连线显示协议/方向/板卡名/入口总线名，无需打开详情面板即可了解连线属性</td>
+</tr>
+<tr>
+<td><strong>数据来源于 SR 文件</strong></td>
+<td><code>entryBusId</code> 直接读自 <code>topoNodes</code>，不是硬编码，不同板型自动适配</td>
+</tr>
+</tbody></table>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>

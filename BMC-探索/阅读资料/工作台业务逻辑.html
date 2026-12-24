@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作台业务逻辑 · BMC 设计中心</title><link rel="stylesheet" href="reader.css"></head>
+<body><header><a href="../设计中心.html">← 设计中心</a><span>openUBMC Studio</span></header><main><article><h1>现有工作台业务逻辑梳理</h1>
+<h2>工程加载</h2>
+<ol>
+<li>选择整机项目。</li>
+<li>如果有 <code>rootSrPath</code>，读取样例 SR。</li>
+<li>解析并写入 CSR 状态。</li>
+<li>设置当前工程和文件名。</li>
+<li>打开拓扑视图。</li>
+</ol>
+<p>没有当前 CSR 时，部分 CSR 依赖视图会尝试加载默认样例；这适合 Demo，但正式产品需要清楚区分“真实工程”和“示例工程”。</p>
+<h2>编辑与保存</h2>
+<ul>
+<li>拓扑、事件、传感器等视图通过 <code>onChange</code> 更新 CSR。</li>
+<li>更新后设置 dirty 状态。</li>
+<li>在 VS Code 环境中发送 <code>saveContent</code>；在浏览器中下载 <code>.sr</code> 文件。</li>
+<li>CSR 编辑类视图的保存按钮按 Tab 上下文显示。</li>
+</ul>
+<h2>Agent 任务</h2>
+<ul>
+<li>通过关键词按数组顺序匹配第一个任务。</li>
+<li>回放工具轨迹和模拟输出。</li>
+<li>任务结束后可打开关联视图。</li>
+<li>安装任务可以回写向导检测状态。</li>
+</ul>
+<h2>已确认的业务风险</h2>
+<ul>
+<li>关键词首个匹配会影响任务选择，命令存在歧义时用户不一定知道匹配结果。</li>
+<li>模拟任务输出与真实执行结果需要在 UI 上明确区分。</li>
+<li>任务结束打开视图不等于用户知道修改内容，需补充变更摘要和验证结果。</li>
+<li>保存/出包是高影响动作，应显示工程、文件、校验、签名和输出路径。</li>
+</ul>
+</article></main><script>
+if(location.protocol!=='file:'&&!['localhost','127.0.0.1'].includes(location.hostname)) {
+ for(const el of document.querySelectorAll('[data-hosted]')) el.setAttribute(el.tagName==='IMG'?'src':'href',el.dataset.hosted);
+}
+</script></body></html>
